@@ -40,4 +40,4 @@ Tasks: (1) pooled t-stats by lag h = 1..60, both regressions; (2) asset by asset
 ## Status (2026-12-03)
 - Done: main.R for all tasks, simulation check, first full deck (25 main + backup A1-A6).
 - Group: Burigana, Jacopo; Holzmann, Matus; Pell, Martin (on the cover).
-- Open: check the numbers on the slides once more against `output/`;.
+- Open: check the numbers on the slides once more against `output/`.
