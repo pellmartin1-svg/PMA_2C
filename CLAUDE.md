@@ -28,7 +28,7 @@ Tasks: (1) pooled t-stats by lag h = 1..60, both regressions; (2) asset by asset
 - `slides/`: the deck. `slides.tex` reads `../output` and needs `wu_logo.png` and `wu_accreditation.png` next to it.
 
 ## House rules
-- Analysis in R only. Well-known CRAN packages: data.table, zoo, sandwich, lmtest, knitr, ggplot2, patchwork, scales.
+- Analysis in R only. Well-known CRAN packages: data.table, zoo, sandwich, lmtest, knitr, ggplot2, scales.
 - Code must look human-written: linear scripts, few small functions, short inline comments starting lowercase, with abbreviations (EWMA, OOS, NW, SR).
 - Relative paths only.
 - Slide layout: charts with the text in a column beside them, not below; `\src` source notes directly under the chart or table, left-aligned. Tables go through `\tabsrc`.
@@ -40,5 +40,5 @@ Tasks: (1) pooled t-stats by lag h = 1..60, both regressions; (2) asset by asset
 ## Status (2026-12-08)
 - Done: main.R for all tasks, simulation check, full deck (20 main + backup A1-A8).
 - 2026-12-08: checked against the task PDF; task 3 predictor now r_{t-12,t}/sigma_{t-1} as the task says; added cost grid + break-even, joint lag tests, task 2 from 1950, TSH long share by industry, correlation-aware Wald test, futures-vs-industries slide. Details in Update.md.
+- 2026-12-08 (later): all paper numbers checked against the PDFs in `papers need it/` (MOP = SSRN version 2011, table numbers follow it; HLWZ = JFE 2020). Fixed the vol ratio on slide 2 (50x, not 10x), added HLWZ futures Sharpe ratios to slide 9, more comparison rows on slide 14, size-of-t limitation. Paper summaries removed; only the two PDFs stay. Details in Update.md, section 8.
 - Group: Burigana, Jacopo; Holzmann, Matus; Pell, Martin (on the cover).
-- Open: HLWZ's futures Sharpe ratios (range or sd) for slide 9; needs the HLWZ PDF.

@@ -82,8 +82,50 @@ The task and the papers don't give these, so the deck now says they are our choi
 | A5 | regression note says σ(t-1) |
 | **A7, A8 (new)** | TSH/TSMOM long share by industry; joint lag tests |
 
-## 7. Open item
+## 7. Open item (closed, see section 8)
 
 - **HLWZ's futures Sharpe ratios for slide 9.** The task asks how different our industry Sharpe ratios are "compared with the futures in HLWZ". We currently compare test results (HLWZ reject equal means and equal Sharpe ratios; we don't). A direct comparison needs their per-asset Sharpe ratio range or sd from their summary-statistics table.
   - The HLWZ PDF isn't in the repo, and the online copies we tried were blocked.
   - Whoever has the paper: add something like "HLWZ futures: Sharpe ratios from X to Y (sd Z)" to the third bullet on slide 9.
+
+## 8. Second update, 8 Dec: every number checked against the papers
+
+With both PDFs now in `papers need it/`, we checked every paper number in the deck against the source. We deleted the two paper summaries and the folder README, so only the two PDFs remain:
+- `MOP_tim_series_momentum.pdf` is the **SSRN version (Sept 2011)**, not the JFE print. The table numbers on our slides follow this version, and the slides now say so.
+- `Times_series_is_still_there.pdf` is HLWZ (JFE 2020).
+
+Rerunning `main.R` is not needed: no code or results changed. Only `slides.tex` and `slides.pdf` changed.
+
+**Confirmed as on the slides:**
+- **MOP:**
+  - Table 6 pooled slope 0.019 (t = 3.57). This is a regression on raw returns, not scaled ones.
+  - Four-factor alpha 1.58% per month.
+  - Sharpe ratio above 1, 40% volatility target.
+- **HLWZ:**
+  - 8 of 55 slopes significant at 10%.
+  - 45 of 55 negative OOS R², mean −0.67%, 3 significant.
+  - Pooled t about 4 at h = 12 (Fig. 3).
+  - TSM 0.39%/month (t = 4.73), TSM − TSH +0.14% (p = 0.19) (Table 10).
+  - Welch tests reject equal means (p < 10⁻³) and equal Sharpe ratios (p < 10⁻⁵) (Table 3).
+  - Eq. 7 and 12 match our formulas.
+
+**Corrected:**
+- **Slide 2:** "natural gas is ten times as volatile as 2-year bonds" was wrong. MOP's numbers give a ratio of about **50 times**.
+- **Slide 2:** the data and strategy periods are now as in MOP, "data 1965–2009, strategies 1985–2009".
+
+**Added:**
+- **Slide 9 (closes the open item from section 7):**
+  - HLWZ's 55 futures have Sharpe ratios from **−0.22 to 0.89, sd 0.27**, about 4 times our sd of 0.07.
+  - 9 of the 55 have negative means; all 17 of ours are positive.
+  - Computed from their Table 1 (mean / volatility). We checked the parse by reproducing each asset-class average.
+- **Slide 14 (comparison table), three new rows:**
+  - **Pooled t on the scaled 12-month return:** HLWZ 4.34 (Table 4), and 1.68 without scaling (Table 6). Ours: 3.09 scaled, 0.91 unscaled. The pattern is the same: scaling matters for the t-statistic in both data sets.
+  - **TSH over the same window:** HLWZ 0.25%/month (t = 2.70), ours 0.68%/month (t = 3.01).
+  - **Sharpe ratios / equal means:** the row now holds both ranges and both tests.
+- **Slide 18 (limitations), new bullet "Size of the pooled t":**
+  - HLWZ show that the month-clustered t over-rejects for futures: the bootstrap 5% critical value is 4.83, against their t of 4.34.
+  - We did not bootstrap. Our simulation with industry-like data rejects 2.7% of the time at a nominal 2.5%, so the distortion looks small for industries.
+- **Slide 15:** MOP also find the reversal strongest in the year right after the trend. The behavioural references are now marked "as cited in MOP (footnote 3)".
+- **Slide 19:** the −1/T bias of the fixed-effects slope is now cited to Hjalmarsson (2010), the source HLWZ use.
+
+**Section 7 is closed.** There are no open items.

@@ -169,7 +169,7 @@
     \begin{column}{0.56\textwidth}
       \small
       \begin{itemize}\setlength{\itemsep}{3pt}
-        \item \textbf{Data:} 58 liquid futures (equity indices, bonds, currencies, commodities), 1985--2009.
+        \item \textbf{Data:} 58 liquid futures (equity indices, bonds, currencies, commodities), data 1965--2009, strategies 1985--2009.
         \item \textbf{Predictive regression:} the volatility-scaled return $r_t/\sigma_{t-1}$ on the scaled return $h$ months earlier, $h=1,\dots,60$, pooled across assets, t-statistics clustered by month.
         \item \textbf{Finding:} positive t-statistics for $h \le 12$ (continuation), negative afterwards (partial reversal). Behavioural story: under-reaction, then over-reaction.
         \item \textbf{Strategy:} long if the past 12-month return is positive, short if negative, each position scaled to 40\% annual volatility, equal-weighted across assets.
@@ -178,14 +178,14 @@
     \end{column}
     \begin{column}{0.4\textwidth}
       \begin{block}{Why scale by volatility?}
-        Assets differ by a factor of ten in risk. Dividing by the ex ante volatility gives every asset and every period similar weight in the pooled regression and in the portfolio.
+        Natural gas is about 50 times as volatile as 2-year US bonds. Dividing by the ex ante volatility gives every asset and every period similar weight in the pooled regression and in the portfolio.
       \end{block}
       \begin{block}{Our reading}
-        A pooled slope of 0.019 (t = 3.57) in MOP's Table 6 is the number we can check against our data.
+        A pooled slope of 0.019 (t = 3.57) in MOP's Table 6 (unscaled returns) is the number we can check against our data.
       \end{block}
     \end{column}
   \end{columns}
-  \src{Moskowitz, Ooi and Pedersen (2012), Journal of Financial Economics 104, 228--250.}
+  \src{Moskowitz, Ooi and Pedersen (2012), Journal of Financial Economics 104, 228--250. Table numbers as in the SSRN version (2011).}
 \end{frame}
 
 \begin{frame}{Huang, Li, Wang \& Zhou (2020): ``Is it there?''}
@@ -193,7 +193,7 @@
     \begin{column}{0.56\textwidth}
       \small
       \begin{itemize}\setlength{\itemsep}{3pt}
-        \item \textbf{Asset by asset:} only 8 of 55 slopes are significant at 10\%. Out of sample, 45 of 55 have a negative $R^2_{OOS}$ against the historical mean; the average is $-0.67\%$.
+        \item \textbf{Asset by asset:} only 8 of 55 slopes are significant at 10\%. Out of sample (2000--2015), 45 of 55 have a negative $R^2_{OOS}$ against the historical mean; the average is $-0.67\%$.
         \item \textbf{Why pooling misleads:} a common intercept assumes equal mean returns. Their Eq.\ (7): the slope picks up $\mathrm{Cov}(r_{t-h}/\sigma,\ \mu/\sigma)\,/\,\mathrm{Var}(r_{t-h}/\sigma)$, which is positive when Sharpe ratios differ across assets.
         \item \textbf{Remedy:} subtract each asset's time series mean (Eq.\ 12). The t-statistic falls.
         \item \textbf{Strategy test:} TSH goes long assets with a positive historical mean and short the others. TSMOM beats TSH by 0.14\% per month, not significant (p = 0.19).
@@ -319,14 +319,14 @@
   \begin{columns}[T]
     \begin{column}{0.5\textwidth}
       \includegraphics[width=\linewidth]{sharpe_ind.pdf}
-      \src{Annualised Sharpe ratios of the 17 industries, Jul 1926 -- Sep 2026. Regression: $r_{t+1}/\sigma_t$ on $r_{t-12,t}/\sigma_{t-1}$, month-clustered t.}
+      \src{Annualised Sharpe ratios of the 17 industries, Jul 1926 -- Sep 2026. Regression: $r_{t+1}/\sigma_t$ on $r_{t-12,t}/\sigma_{t-1}$, month-clustered t. HLWZ Sharpe ratios: mean/volatility from their Table 1 (1985--2015); tests: their Table 3.}
     \end{column}
     \begin{column}{0.46\textwidth}
       \footnotesize
       \begin{itemize}\setlength{\itemsep}{2pt}
         \item \textbf{As in MOP vs.\ demeaned:} slope \nfeSlopeP{} ($t=\nfeTP$) falls to \nfeSlopeF{} ($t=\nfeTF$). The between-industry part is \nbetweenShare\% of the slope's numerator.
         \item \textbf{Why the bias exists (Eq.\ 7):} $r_{t-12,t}/\sigma$ contains the industry's mean Sharpe ratio. If the means differ, the regressor correlates with $\mu/\sigma$ and the common slope is pushed up.
-        \item \textbf{Our Sharpe ratios:} \nsrMin{} to \nsrMax{} (sd \nsrSd{}), all positive. Equal means are not rejected: Welch ANOVA $p\approx1$, and a Wald test that accounts for the \navgCor{} correlation between industries $p=\nwaldP$. In HLWZ's 55 futures, Welch's ANOVA rejects equal means ($p<10^{-3}$) and equal Sharpe ratios ($p<10^{-5}$).
+        \item \textbf{Our Sharpe ratios:} \nsrMin{} to \nsrMax{} (sd \nsrSd{}), all positive. Equal means are not rejected: Welch ANOVA $p\approx1$, and a Wald test that accounts for the \navgCor{} correlation between industries $p=\nwaldP$. HLWZ's 55 futures: Sharpe ratios from $-0.22$ to $0.89$ (sd 0.27, about 4 times ours), 9 with negative means; Welch's ANOVA rejects equal means ($p<10^{-3}$) and equal Sharpe ratios ($p<10^{-5}$).
         \item \textbf{Simulation:} with means spread out 4$\times$, the pooled slope rejects 28\% of the time, the demeaned one 0.7\% (slide~\ref{sl:sim}).
       \end{itemize}
     \end{column}
@@ -402,18 +402,20 @@
 % =====================================================================
 
 \begin{frame}{Our numbers against the papers, and why they differ}
-  \footnotesize
-  \renewcommand{\arraystretch}{1.12}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.08}
   \begin{tabularx}{\linewidth}{@{}p{3.9cm}XX@{}}
     \toprule
     & \textbf{Papers (futures)} & \textbf{Ours (17 industries)} \\
     \midrule
     Pooled slope on past 12-month return, no scaling & MOP Tab.\ 6: 0.019, $t=3.57$ & \nrawSlope, $t=\nrawT$ \\
     Pooled t at $h=12$ (scaled lagged return) & about 4 (HLWZ Fig.\ 3) & \npooledTx \\
+    Pooled t, scaled 12-month return (task 3) & 4.34 (HLWZ Tab.\ 4); 1.68 unscaled (Tab.\ 6) & \nfeTP; \nrawT{} unscaled \\
     Asset by asset, significant slopes & 8 of 55 at 10\% & 3 of 17 at 10\%, 2 at 5\% \\
     $R^2_{OOS}$ negative; mean; significant & 45 of 55; $-0.67\%$; 3 & 14 of 17; $\noosMean\%$; 1 (10\%) \\
-    Equal means across assets & rejected, $p<10^{-3}$ & not rejected (Welch $p\approx1$; Wald $p=\nwaldP$) \\
+    Sharpe ratios across assets; equal means & $-0.22$ to $0.89$ (sd 0.27); rejected, $p<10^{-3}$ & \nsrMin{} to \nsrMax{} (sd \nsrSd); not rejected (Wald $p=\nwaldP$) \\
     TSM long--short, equal weights, 1986--2015 & 0.39\%/month ($t=4.73$) & 0.40\%/month ($t=2.25$) \\
+    TSH, same window & 0.25\%/month ($t=2.70$) & 0.68\%/month ($t=3.01$) \\
     TSM $-$ TSH, same window & $+0.14\%$/month ($p=0.19$) & $-0.28\%$/month ($p=0.30$) \\
     TSMOM Sharpe ratio, 1985--2009 & above 1 (MOP) & 0.40 \\
     Quadratic term, quarterly & positive (smile) & $-0.44$ ($t=-1.4$) \\
@@ -422,7 +424,7 @@
   \smallskip
 
   \textbf{Why the numbers differ.} (1)~\emph{Assets:} futures span bonds, currencies, commodities and equities with low mutual correlation; our 17 industries are one asset class (average correlation \navgCor{}), so diversification adds little and the Sharpe ratio stays near 0.5 (next slide). (2)~\emph{Means:} futures differ strongly in mean returns, which inflates the pooled slope and the TSM--TSH gap; industries do not. (3)~\emph{Sample:} 1927--2026 against 1985--2009/2015; the 1930s add large, volatile trends. (4)~\emph{Returns:} value-weighted cash-market returns against fully collateralised futures; no roll or margin effects. The matching 0.40\% vs.\ 0.39\% is a coincidence of levels, not a replication.
-  \src{MOP (2012) Table 6, text; HLWZ (2020) Tables 2, 3, 10 and Fig.\ 3. Our numbers: main.R, output/hlwz\_check.csv.}
+  \src{MOP (2012) Table 6 (SSRN version), text; HLWZ (2020) Tables 1--4, 6, 10 and Fig.\ 3; HLWZ: 55 futures 1985--2015, OOS from 2000. Our numbers: main.R, output/hlwz\_check.csv.}
 \end{frame}
 
 \begin{frame}{Interpretation: is trend-following profit evidence of predictability?}
@@ -433,8 +435,8 @@
         \item \textbf{Weak at best.} Slopes are weak by industry, $R^2_{OOS}$ is negative on average, and TSH, which ignores past returns, earns more. The pooled slope is significant (\nfeTFone{} with industry means removed) only because 17 series share one slope; it fades to \nrobFEfifty{} since 1950.
         \item \textbf{Under-reaction:} investors update slowly on news (conservatism, Barberis, Shleifer \& Vishny 1998) and news spreads slowly (Hong \& Stein 1999), so prices drift in the direction of the news: continuation.
         \item \textbf{Over-reaction:} overconfident investors (Daniel, Hirshleifer \& Subrahmanyam 1998) and trend chasers push prices past fair value, which later corrects: reversal.
-        \item \textbf{Our evidence for this shape:} lags 1--12 jointly positive ($t=\njlTA$), lags 13--24 negative but weaker ($t=\njlTB$, Wald $p=\njlPB$), nothing after two years. The shape fits, the size is small.
-        \item \textbf{HLWZ view:} the past 12-month return is a noisy estimate of the mean. Industries have similar means, so there is little to select.
+        \item \textbf{Our evidence for this shape:} lags 1--12 jointly positive ($t=\njlTA$), lags 13--24 negative but weaker ($t=\njlTB$, Wald $p=\njlPB$), nothing after two years. MOP too find the reversal strongest in the year right after the trend. The shape fits, the size is small.
+        \item \textbf{HLWZ view:} the 12-month return is a noisy estimate of the mean; industry means are similar, so there is little to select.
       \end{itemize}
     \end{column}
     \begin{column}{0.44\textwidth}
@@ -446,7 +448,7 @@
       \end{block}
     \end{column}
   \end{columns}
-  \src{Papers: MOP (2012), HLWZ (2020). Behavioural models as discussed in MOP: Barberis, Shleifer \& Vishny (1998, JFE), Daniel, Hirshleifer \& Subrahmanyam (1998, JF), Hong \& Stein (1999, JF).}
+  \src{Papers: MOP (2012), HLWZ (2020). Behavioural models as cited in MOP (footnote 3): Barberis, Shleifer \& Vishny (1998, JFE), Daniel, Hirshleifer \& Subrahmanyam (1998, JF), Hong \& Stein (1999, JF).}
 \end{frame}
 
 \begin{frame}{Would futures across asset classes show stronger results? Yes, in profits}
@@ -497,6 +499,7 @@
   \begin{itemize}\setlength{\itemsep}{4pt}
     \item \textbf{Costs:} the main results are gross, as in the papers. Our cost levels (0--50\,bp one-way) are assumptions; TSMOM falls below TSH above \ncostBE\,bp. Turnover ignores the drift of weights between rebalancing dates; shorting costs, financing of the 2--3 times leverage and the 1930s market structure are not modelled.
     \item \textbf{Leverage:} the 40\% rule gives weights up to $0.4/0.03 = 13$ per quiet industry; the strategy's maximum drawdown is $-96\%$. A cap or a portfolio volatility target would change the volatility and the drawdown; the unscaled TSMOM against TSH comparison does not depend on it.
+    \item \textbf{Size of the pooled t:} HLWZ show that the month-clustered t over-rejects for futures (bootstrap 5\% critical value 4.83 against their 4.34). We did not bootstrap; in our simulation with industry-like data the pooled test rejects 2.7\% of the time at a nominal 2.5\%, so the distortion looks small here.
     \item \textbf{Hindsight in diagnostics:} the pooled and demeaned regressions and the Sharpe ratios of the industries use the whole sample. The trading rules do not.
     \item \textbf{Power:} 17 industries within one stock market are highly correlated; a non-rejection is weak evidence of no predictability. Three of 17 slopes at 10\% is close to the 1.7 expected by chance, and also to what a small true effect would give.
     \item \textbf{Data:} industry definitions are reassigned annually, early CRSP data are thin, and daily and monthly returns disagree by up to 3\,pp in rare months. We use both as given.
@@ -515,7 +518,7 @@
         \item \textbf{Means spread 4$\times$:} the pooled slope rejects 28\%, the demeaned one 0.7\%. The fixed-effect mechanism of HLWZ Eq.\ (7) works in our code.
         \item \textbf{True predictability} ($\varphi=0.10$): the demeaned slope is 0.0059 and rejects in 93\% of runs; a back-of-the-envelope slope (sum of 12 monthly shocks) is about \nsimTheo.
         \item In every world TSMOM earns less than TSH: the 12-month sign is a poor estimate of the mean.
-        \item \textbf{Demeaning costs a little:} with an overlapping 12-month predictor, removing industry means biases the slope down by about $1/T\approx-0.001$ (iid: $-0.001$, no rejections). Our demeaned $t$ is slightly conservative.
+        \item \textbf{Demeaning costs a little:} with an overlapping 12-month predictor, removing industry means biases the slope down by about $1/T\approx-0.001$ (iid: $-0.001$, no rejections; Hjalmarsson 2010, cited in HLWZ). Our demeaned $t$ is slightly conservative.
       \end{itemize}
     \end{column}
   \end{columns}
