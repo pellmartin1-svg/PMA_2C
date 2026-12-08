@@ -2,7 +2,7 @@
 % Build: run Rscript main.R first (writes ../output), then in slides/: pdflatex slides.tex (twice). Needs the two wu_*.png logos here.
 % Figures and tables come from ../output, so rerunning main.R updates the slides.
 
-\documentclass[10pt, aspectratio=1610]{beamer}
+\documentclass[10pt, aspectratio=1610, t]{beamer}
 
 \usepackage{appendixnumberbeamer}
 \usepackage[T1]{fontenc}
@@ -15,7 +15,8 @@
 \usepackage{colortbl}
 \usepackage{graphicx}
 \usepackage{tikz}
-\graphicspath{{../output/figures/}{./}}
+\usetikzlibrary{arrows.meta, positioning, calc}
+\usepackage[most]{tcolorbox}
 \input{../output/tables/numbers.tex}
 
 % ---- WU colours (the names are kept, so the frames below work unchanged) -
@@ -47,13 +48,15 @@
 \setbeamerfont{footnote}{size=\tiny}
 \setbeamersize{text margin left=0.6cm, text margin right=0.6cm}
 
-% frame title: serif, black, WU logo on the right, blue rule underneath
+% frame title: serif, black, WU logo on the right, blue rule underneath; optional grey subtitle (the takeaway)
+\makeatletter
 \setbeamertemplate{frametitle}{%
   \nointerlineskip\vskip0.2cm
   \hbox to \paperwidth{%
     \hspace*{0.6cm}%
-    \begin{minipage}[c]{0.74\paperwidth}\raggedright
-      \rmfamily\bfseries\Large\color{black}\insertframetitle
+    \begin{minipage}[c]{0.66\paperwidth}\raggedright
+      {\rmfamily\bfseries\large\color{black}\insertframetitle\par}%
+      \ifx\insertframesubtitle\@empty\else\vskip3pt{\normalfont\sffamily\small\color{ink2}\insertframesubtitle\par}\fi
     \end{minipage}\hfill
     \begin{minipage}[c]{0.095\paperwidth}\raggedleft
       \includegraphics[width=\linewidth]{wu_logo.png}
@@ -62,6 +65,7 @@
   \hbox to \paperwidth{\color{wublue}\rule{\paperwidth}{1.3pt}}%
   \vskip0.05cm
 }
+\makeatother
 
 % footer: page number and short title on the left, accreditations on the right
 \setbeamertemplate{footline}{%
@@ -86,7 +90,8 @@
     \node[anchor=north west, text width=11.5cm, align=left] at ([xshift=1.1cm, yshift=-5.2cm]current page.north west)
       {{\rmfamily\bfseries\large\color{wunavy}\insertsubtitle}\\[0.6cm]
        {\small\bfseries\color{wunavy}\insertauthor}\\[0.12cm]
-       {\footnotesize\color{ink2}\insertinstitute}};
+       {\footnotesize\color{ink2}\insertinstitute}\\[0.35cm]
+       {\scriptsize\itshape\color{ink2}Use of AI tools: AI tools were used for coding and debugging.}};
     \node[anchor=south west] at ([xshift=0.6cm, yshift=0.45cm]current page.south west)
       {\scriptsize\bfseries\MakeUppercase{\insertdate}};
     \node[anchor=south east] at ([xshift=-0.6cm, yshift=0.4cm]current page.south east)
@@ -111,6 +116,46 @@
    \end{frame}}
 }
 
+
+% ---- visual building blocks (icons: slides/icons/*.png, white glyphs from Font Awesome 4.7) ----
+\graphicspath{{../output/figures/}{./}{icons/}}
+% task tag top right, next to the logo
+\newcommand{\ttag}[1]{\begin{tikzpicture}[remember picture, overlay]
+  \node[fill=wublue, text=white, font=\scriptsize\bfseries, inner xsep=7pt, inner ysep=3.5pt, anchor=north east]
+    at ([xshift=-2.35cm, yshift=-0.45cm]current page.north east) {#1};\end{tikzpicture}}
+% icon card: navy icon tile on the left, light body with a bold heading
+\newtcolorbox{icard}[2][]{enhanced, colback=wulight, colframe=wulight, boxrule=0pt, arc=0pt,
+  left=1.12cm, right=5pt, top=3pt, bottom=3pt, fontupper=\footnotesize\color{ink}\raggedright,
+  before skip=0pt, after skip=4pt, valign=center,
+  overlay={\fill[wunavy] (frame.north west) rectangle ([xshift=0.9cm]frame.south west);
+           \node at ([xshift=0.45cm]frame.west) {\includegraphics[width=0.5cm]{#2.png}};}, #1}
+\newcommand{\card}[4][]{\begin{icard}[#1]{#2}{\color{wunavy}\bfseries #3}\par\vskip1pt #4\end{icard}}
+% stat tile: big number and a short label
+\newcommand{\stat}[3][wunavy]{\begin{tcolorbox}[enhanced, colback=#1, colframe=#1, arc=0pt, boxrule=0pt,
+  halign=center, valign=center, left=3pt, right=3pt, top=4pt, bottom=4pt, before skip=0pt, after skip=4pt]
+  {\color{white}\fontsize{19}{21}\selectfont\bfseries #2\par}\vskip2pt{\color{white}\scriptsize\hyphenpenalty=10000\exhyphenpenalty=10000 #3\par}\end{tcolorbox}}
+% verdict tile: smaller heading than \stat
+\newcommand{\vtile}[3][wunavy]{\begin{tcolorbox}[enhanced, colback=#1, colframe=#1, arc=0pt, boxrule=0pt,
+  halign=center, valign=center, left=4pt, right=4pt, top=5pt, bottom=5pt, before skip=0pt, after skip=4pt]
+  {\color{white}\large\bfseries #2\par}\vskip3pt{\color{white}\footnotesize\hyphenpenalty=10000 #3\par}\end{tcolorbox}}
+% light stat tile (navy text)
+\newcommand{\lstat}[2]{\begin{tcolorbox}[enhanced, colback=wulight, colframe=wulight, arc=0pt, boxrule=0pt,
+  halign=center, valign=center, left=3pt, right=3pt, top=4pt, bottom=4pt, before skip=0pt, after skip=4pt]
+  {\color{wunavy}\fontsize{19}{21}\selectfont\bfseries #1\par}\vskip2pt{\color{ink2}\scriptsize\hyphenpenalty=10000\exhyphenpenalty=10000 #2\par}\end{tcolorbox}}
+% blue banner for the one-line message of a slide
+\newcommand{\banner}[2][bulb]{\begin{tcolorbox}[enhanced, colback=wublue, colframe=wublue, arc=0pt, boxrule=0pt,
+  left=1.0cm, right=6pt, top=4pt, bottom=4pt, before skip=2pt, after skip=0pt, fontupper=\small\color{white},
+  overlay={\node at ([xshift=0.5cm]frame.west) {\includegraphics[width=0.42cm]{#1.png}};}]#2\end{tcolorbox}}
+% agenda row: number, topic, tag
+\newcommand{\agitem}[3]{\begin{tikzpicture}
+  \node[fill=wunavy, text=white, minimum width=0.8cm, minimum height=0.6cm, font=\small\bfseries] (n) at (0,0) {#1};
+  \node[fill=wulight, anchor=west, text width=8.9cm, minimum height=0.6cm, font=\small, inner xsep=8pt] (t) at ([xshift=2pt]n.east) {#2};
+  \node[fill=wublue, text=white, anchor=west, minimum width=2.4cm, minimum height=0.6cm, font=\scriptsize\bfseries] at ([xshift=2pt]t.east) {#3};
+  \end{tikzpicture}\par\vskip2.5pt}
+% method flow step: icon disc, heading, one line
+\newcommand{\flowstep}[4]{\node[circle, fill=wunavy, minimum size=1.15cm] (#1) at (#2,0) {\includegraphics[width=0.55cm]{#3.png}};
+  \node[below=3pt of #1, text width=2.45cm, align=center, font=\scriptsize] {#4};}
+
 \newcommand{\hl}[1]{\textcolor{accent}{\textbf{#1}}}
 \newcommand{\src}[1]{\par\smallskip{\raggedright\tiny\textcolor{ink2}{#1}\par}}   % source note, directly under the content
 \newcommand{\bignum}[2]{%
@@ -124,7 +169,7 @@
 \newcommand{\tabsrc}[3][\linewidth]{\begin{minipage}[t]{#1}\resizebox{\linewidth}{!}{\input{../output/tables/#2}}\src{#3}\end{minipage}\par}
 
 
-\title{Is time series momentum predictability?}
+\title{Is time series momentum\\ predictability?}
 \subtitle{12-month trend rules, pooled regressions and a long-only benchmark for 17 U.S. industries, 1927--2026}
 \author{Jacopo Burigana \textperiodcentered{} Matus Holzmann \textperiodcentered{} Martin Pell}
 \institute{Assignment 2C \textperiodcentered{} WU Vienna, winter term 2026/27}
@@ -136,263 +181,283 @@
   \titlepage
 \end{frame}
 
+\begin{frame}{Agenda}
+  \vspace{2mm}
+  \centering
+  \agitem{1}{The question: does an industry's past year predict its next month?}{Setup}
+  \agitem{2}{Two papers, two readings of the trend profit}{Literature}
+  \agitem{3}{Data and method: 17 industries, 100 years, four strategies}{Data}
+  \agitem{4}{Continuation, asset by asset, fixed effects}{Tasks 1--3}
+  \agitem{5}{Trend rule against a long-only tilt; crises and the paper's sample}{Tasks 4--5}
+  \agitem{6}{Our numbers against the papers; interpretation; futures}{Task 6}
+  \agitem{7}{Investor implication, limitations, simulated-data check}{Task 6}
+  \agitem{8}{Summary}{All}
+  \agitem{A}{Backup: full tables (A1--A10)}{Appendix}
+\end{frame}
+
 % =====================================================================
 \section{Question and literature}
 % =====================================================================
 
 \begin{frame}{Does an industry's past year predict its next month?}
+  \framesubtitle{Two papers read the trend profit in opposite ways. Which one fits U.S. industries?}
+  \ttag{Setup}
   \begin{columns}[T]
-    \begin{column}{0.6\textwidth}
-      \small
-      \begin{block}{Moskowitz, Ooi \& Pedersen (2012)}
-        The past 12-month return predicts the next month's return in 58 futures. A trend rule earns large abnormal returns.
-      \end{block}
-      \begin{block}{Huang, Li, Wang \& Zhou (2020)}
-        Asset by asset there is little predictability. The pooled regression is biased up when mean returns differ, and a rule that only looks at historical means does as well.
-      \end{block}
-      \begin{block}{Our test}
-        Apply both papers to the 17 Fama--French industry portfolios. Is the profit of trend following a sign of predictability, or just of differences in mean returns?
-      \end{block}
+    \begin{column}{0.62\textwidth}
+      \card{linechart}{Yes: trends persist \textnormal{\color{ink2}(Moskowitz, Ooi \& Pedersen 2012, ``MOP'')}}{The past 12-month return predicts next month in 58 futures. A trend rule earns large abnormal returns.}
+      \card{scale}{Not really: means differ \textnormal{\color{ink2}(Huang, Li, Wang \& Zhou 2020, ``HLWZ'')}}{Asset by asset the signal is weak. A rule that only looks at historical means does as well.}
+      \card{target}{Our test}{Apply both to the 17 Fama--French industries: is the trend profit \textbf{predictability}, or just \textbf{differences in mean returns}?}
     \end{column}
-    \begin{column}{0.36\textwidth}
-      \vspace{2mm}
-      \bignum{17}{value-weighted U.S. industries, CRSP via Ken French}\\[10pt]
-      \bignum{\nnobsS}{months of strategy returns, \nstartS{} -- \nendS}\\[10pt]
-      \bignum{4}{strategies: 1/N, TSMOM, TSMOM without vol scaling, TSH}
+    \begin{column}{0.34\textwidth}
+      \stat{17}{U.S. industries, value-weighted}
+      \stat{\nnobsS}{months of strategy returns, \nstartS{} -- \nendS}
+      \stat[wublue]{4}{strategies: 1/N, TSMOM, TSMOM unscaled, TSH}
     \end{column}
   \end{columns}
-  \src{Assignment 2C. TSMOM: time series momentum. TSH: time series history (sign of the historical mean).}
+  \src{TSMOM: time series momentum, long if the past 12-month return is positive, short if negative. TSH: time series history, the same with the sign of the historical mean. SR: Sharpe ratio. OOS: out of sample.}
 \end{frame}
 
-\begin{frame}{Moskowitz, Ooi \& Pedersen (2012): trends in 58 futures}
+\begin{frame}{MOP (2012): trends pay in 58 futures}
+  \framesubtitle{Returns continue for a year, then partly reverse. The trend rule earns SR $>$ 1.}
+  \ttag{Literature}
   \begin{columns}[T]
-    \begin{column}{0.56\textwidth}
-      \small
-      \begin{itemize}\setlength{\itemsep}{3pt}
-        \item \textbf{Data:} 58 liquid futures (equity indices, bonds, currencies, commodities), data 1965--2009, strategies 1985--2009.
-        \item \textbf{Predictive regression:} the volatility-scaled return $r_t/\sigma_{t-1}$ on the scaled return $h$ months earlier, $h=1,\dots,60$, pooled across assets, t-statistics clustered by month.
-        \item \textbf{Finding:} positive t-statistics for $h \le 12$ (continuation), negative afterwards (partial reversal). Behavioural story: under-reaction, then over-reaction.
-        \item \textbf{Strategy:} long if the past 12-month return is positive, short if negative, each position scaled to 40\% annual volatility, equal-weighted across assets.
-        \item \textbf{Result:} Sharpe ratio above 1, four-factor alpha of 1.58\% per month, returns largest in extreme markets (``smile'').
-      \end{itemize}
+    \begin{column}{0.55\textwidth}
+      \card{database}{58 liquid futures, 4 asset classes}{Equity indices, bonds, currencies, commodities. Data 1965--2009, strategies 1985--2009.}
+      \card{linechart}{Continuation, then reversal}{Pooled t-statistics positive for lags $h\le 12$, negative afterwards.}
+      \card{sliders}{The trend rule}{Position $\mathrm{sign}(r_{t-12,t})\cdot 40\%/\sigma_t$ in every asset, equal weights.}
+      \card{tachometer}{Why scale by volatility?}{Natural gas is about \textbf{50$\times$} as volatile as 2-year bonds. Scaling gives every asset similar weight.}
     \end{column}
-    \begin{column}{0.4\textwidth}
-      \begin{block}{Why scale by volatility?}
-        Natural gas is about 50 times as volatile as 2-year US bonds. Dividing by the ex ante volatility gives every asset and every period similar weight in the pooled regression and in the portfolio.
-      \end{block}
-      \begin{block}{Our reading}
-        A pooled slope of 0.019 (t = 3.57) in MOP's Table 6 (unscaled returns) is the number we can check against our data.
-      \end{block}
+    \begin{column}{0.41\textwidth}
+      \begin{columns}[T]
+        \begin{column}{0.49\linewidth}
+          \stat{$>$1}{Sharpe ratio of the trend portfolio}
+          \stat{0.019}{pooled slope, unscaled (Table 6)}
+        \end{column}
+        \begin{column}{0.49\linewidth}
+          \stat{1.58\%}{four-factor alpha per month}
+          \stat[wublue]{3.57}{its t-statistic: our check value}
+        \end{column}
+      \end{columns}
+      \banner[bulb]{Story: under-reaction to news, then over-reaction.}
     \end{column}
   \end{columns}
   \src{Moskowitz, Ooi and Pedersen (2012), Journal of Financial Economics 104, 228--250. Table numbers as in the SSRN version (2011).}
 \end{frame}
 
-\begin{frame}{Huang, Li, Wang \& Zhou (2020): ``Is it there?''}
+\begin{frame}{HLWZ (2020): is it really there?}
+  \framesubtitle{Weak asset by asset, flattered by pooling, matched by a means-only rule.}
+  \ttag{Literature}
   \begin{columns}[T]
-    \begin{column}{0.56\textwidth}
-      \small
-      \begin{itemize}\setlength{\itemsep}{3pt}
-        \item \textbf{Asset by asset:} only 8 of 55 slopes are significant at 10\%. Out of sample (2000--2015), 45 of 55 have a negative $R^2_{OOS}$ against the historical mean; the average is $-0.67\%$.
-        \item \textbf{Why pooling misleads:} a common intercept assumes equal mean returns. Their Eq.\ (7): the slope picks up $\mathrm{Cov}(r_{t-h}/\sigma,\ \mu/\sigma)\,/\,\mathrm{Var}(r_{t-h}/\sigma)$, which is positive when Sharpe ratios differ across assets.
-        \item \textbf{Remedy:} subtract each asset's time series mean (Eq.\ 12). The t-statistic falls.
-        \item \textbf{Strategy test:} TSH goes long assets with a positive historical mean and short the others. TSMOM beats TSH by 0.14\% per month, not significant (p = 0.19).
-      \end{itemize}
+    \begin{column}{0.41\textwidth}
+      \begin{columns}[T]
+        \begin{column}{0.49\linewidth}
+          \stat{8 / 55}{slopes significant at 10\%}
+          \stat{$-$0.67\%}{mean $R^2_{OOS}$ against the historical mean}
+        \end{column}
+        \begin{column}{0.49\linewidth}
+          \stat{45 / 55}{negative $R^2_{OOS}$ (2000--2015)}
+          \stat[wublue]{$p$\,=\,0.19}{TSMOM $-$ TSH: +0.14\% per month}
+        \end{column}
+      \end{columns}
     \end{column}
-    \begin{column}{0.4\textwidth}
-      \begin{block}{Their message}
-        The profit of trend following can come from differences in mean returns, not from past returns predicting future returns.
-      \end{block}
-      \begin{block}{Our twist}
-        Industries within one stock market have very similar means. If their story is right, the bias should be small here and the pooled evidence should hold up better than for futures.
-      \end{block}
+    \begin{column}{0.55\textwidth}
+      \card{warning}{Why pooling misleads (Eq.\ 7)}{A common intercept assumes equal means. The slope picks up $\dfrac{\mathrm{Cov}(r_{t-h}/\sigma,\ \mu/\sigma)}{\mathrm{Var}(r_{t-h}/\sigma)}>0$ when Sharpe ratios differ.}
+      \card{filter}{Remedy (Eq.\ 12)}{Subtract each asset's time series mean: the t-statistic falls.}
+      \card{history}{Benchmark: TSH}{Long if the historical mean is positive. It matches TSMOM.}
     \end{column}
   \end{columns}
-  \src{Huang, Li, Wang and Zhou (2020), Journal of Financial Economics 135, 774--794. Futures 1985--2015.}
+  \banner[target]{Our twist: industries within one market have similar means. If HLWZ are right, the bias should be small here.}
+  \src{Huang, Li, Wang and Zhou (2020), Journal of Financial Economics 135, 774--794. 55 futures, 1985--2015.}
 \end{frame}
 
 % =====================================================================
 \section{Data and method}
 % =====================================================================
 
-\begin{frame}{Data check: 100 years of industry returns, 1933 the outlier}
+\begin{frame}{Data: 100 years, one wild decade}
+  \framesubtitle{No gaps. The 1930s dominate the tails, and industries move together.}
+  \ttag{Data}
   \begin{columns}[T]
-    \begin{column}{0.56\textwidth}
-      \tabsrc{tab_data.tex}{Monthly excess returns (return $-$ RF), \nnobsM{} months Jul 1926 -- Sep 2026. Ken French data library, CRSP 202609.}
-    \end{column}
-    \begin{column}{0.4\textwidth}
-      \footnotesize
-      \begin{itemize}\setlength{\itemsep}{2pt}
-        \item \textbf{Sample:} 17 industries, monthly Jul 1926 -- Sep 2026 (1\,203 obs), daily for the volatilities (26\,338 days). No missing values, no $-99.99$ codes. Momentum factor starts Jan 1927 (unused before).
-        \item \textbf{Outliers:} Apr 1933 (Steel $+84\%$, Cars $+80\%$) and the 1929--33 crash. After 1940 the worst months are Oct 2008 (Mines, Steel), Mar 2020 (Oil) and Oct 1987 (Clothing), all near $-33\%$.
-        \item \textbf{Definitions:} daily returns compounded within a month differ from the monthly return by up to \ncmpMax pp (Utilities Sep 1931, Chemicals Sep 2017), in only \ncmpShare\% of the cells.
-        \item \textbf{Volatility:} the EWMA estimate ranges from \nsigMin{} (Utilities, Apr 1965) to \nsigMax{} (Mines, Nov 2008). Weights $0.4/\sigma$ reach 13 for the quietest industry-month.
-        \item \textbf{Skewness:} positive for most industries, but only Durables, Steel, Cars and Transport clearly so, driven by 1932--33.
-      \end{itemize}
-    \end{column}
+    \begin{column}{0.235\textwidth}\stat{\nnobsM}{months, Jul 1926 -- Sep 2026}\end{column}
+    \begin{column}{0.235\textwidth}\stat{26\,338}{days, for the volatilities}\end{column}
+    \begin{column}{0.235\textwidth}\stat{0}{missing values or $-99.99$ codes}\end{column}
+    \begin{column}{0.235\textwidth}\stat[wublue]{\navgCor}{average correlation: 17 industries $\neq$ 17 bets}\end{column}
   \end{columns}
-\end{frame}
-
-\begin{frame}{Data check: the series and the shape of the returns}
+  \vspace{2mm}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \includegraphics[width=\linewidth]{data_ts.pdf}
-      \src{Equal-weighted average of the 17 industries.}
+      \centering\includegraphics[height=3.5cm]{data_ts.pdf}
+      \src{Equal-weighted average of the 17 industries, \% per month.}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \includegraphics[width=\linewidth]{data_hist.pdf}
-      \src{All industries and months pooled, truncated at $-30$ and $+40$.}
+      \centering\includegraphics[height=3.5cm]{data_hist.pdf}
+      \src{All industries and months, truncated at $-30$ and $+40$.}
     \end{column}
   \end{columns}
-  \small
-  \begin{itemize}\setlength{\itemsep}{2pt}
-    \item Volatility clusters: 1929--1939 is far wilder than any later decade. Pooled returns are fat-tailed around a mean of 0.7\% per month.
-    \item Industries are strongly correlated (average pairwise correlation \navgCor{}, \navgCorB{} since 1985), so 17 industries are far fewer than 17 independent bets.
-  \end{itemize}
+  \banner[warning]{Outliers: Apr 1933 Steel +84\%, Cars +80\%. Since 1940 the worst months are near $-33\%$.}
+  \src{Ken French data library, CRSP 202609. Correlation \navgCorB{} since 1985. Statistics by industry in A9.}
 \end{frame}
 
-\begin{frame}{Solution strategy: signals known at the end of month $t$, returns of month $t+1$}
+\begin{frame}{Method: signals at the end of month $t$, returns in $t+1$}
+  \framesubtitle{Every trading signal uses only data available at the time.}
+  \ttag{Data}
+  \vspace{1mm}
+  \centering
+  \begin{tikzpicture}[x=1cm]
+    \flowstep{a}{0}{database}{\textbf{Excess returns}\\ daily and monthly, minus RF}
+    \flowstep{b}{3.05}{tachometer}{\textbf{EWMA volatility}\\ $\sigma^2_\tau=\lambda\sigma^2_{\tau-1}+(1-\lambda)r^2_\tau$, $\lambda=\tfrac{60}{61}$}
+    \flowstep{c}{6.1}{signal}{\textbf{Signal}\\ $\mathrm{sign}(r_{t-12,t})$ or $\mathrm{sign}(\bar r_t)$}
+    \flowstep{d}{9.15}{sliders}{\textbf{Weights}\\ $1/S_t$, times $40\%/\sigma_t$ for TSMOM}
+    \flowstep{e}{12.2}{money}{\textbf{Return}\\ of month $t+1$}
+    \foreach \u/\v in {a/b, b/c, c/d, d/e} \draw[-{Latex[length=2.2mm]}, wublue, line width=1.4pt] (\u) -- (\v);
+  \end{tikzpicture}
+
+  \vspace{1mm}
+  \raggedright
   \begin{columns}[T]
-    \begin{column}{0.56\textwidth}
-      \small
-      \begin{itemize}\setlength{\itemsep}{3pt}
-        \item \textbf{Excess returns:} industry return minus RF, monthly and daily.
-        \item \textbf{Volatility:} $\sigma_\tau^2=\lambda\sigma_{\tau-1}^2+(1-\lambda)r_\tau^2$, $\lambda=60/61$, $\sigma_1^2=0$; last value of the month $\times 261$, square root. The first year of daily data (Jul 1926 -- Jun 1927) is burn-in.
-        \item \textbf{Signals:} $\mathrm{sign}(r_{t-12,t})$ for TSMOM (12 months compounded) and $\mathrm{sign}(\bar r_t)$ for TSH (mean from the start of the sample).
-        \item \textbf{Strategies} (equal weights $1/S_t$, $S_t = 17$): 1/N, TSMOM with $40\%/\sigma_t$ scaling, TSMOM without scaling, TSH.
-        \item \textbf{Inference:} month-clustered standard errors in pooled regressions, Newey--West (12 lags) for strategy returns and alphas, Clark--West for $R^2_{OOS}$.
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.4\textwidth}
-      \begin{block}{Real time}
-        Every signal uses data up to $t$ only: volatility from daily data up to the month end, the historical mean is expanding. The out-of-sample forecasts re-estimate the slope each month. Pooled regressions and industry-mean adjustments use the full sample and are diagnostics, not trading rules.
-      \end{block}
-      \begin{block}{Benchmarks and checks}
-        1/N and TSH as benchmarks; MOP Table 6 slope and HLWZ Table 10 as check values; a simulated-data check (slide~\ref{sl:sim}).
-      \end{block}
-    \end{column}
+    \begin{column}{0.235\textwidth}\lstat{1/N}{always long, equal weights}\end{column}
+    \begin{column}{0.235\textwidth}\lstat{TSMOM}{12-month sign, 40\% vol per industry}\end{column}
+    \begin{column}{0.235\textwidth}\lstat{TSMOM$^{u}$}{12-month sign, no vol scaling}\end{column}
+    \begin{column}{0.235\textwidth}\lstat{TSH}{sign of the historical mean}\end{column}
   \end{columns}
+  \vspace{1mm}
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}\card{shield}{Real time}{Expanding means, OOS slopes re-estimated monthly.}\end{column}
+    \begin{column}{0.32\textwidth}\card{scale}{Benchmarks, check values}{1/N and TSH; MOP Table 6, HLWZ Table 10.}\end{column}
+    \begin{column}{0.32\textwidth}\card{flask}{Inference}{Clustered by month, Newey--West (12 lags), Clark--West.}\end{column}
+  \end{columns}
+  \src{$S_t=17$ industries. Volatility: last value of the month $\times261$, square root; the first year of daily data is burn-in. TSMOM$^{u}$ = HLWZ Eq.\ (19), TSH = HLWZ Eq.\ (20).}
 \end{frame}
 
 % =====================================================================
 \section{Results}
 % =====================================================================
 
-\begin{frame}{Task 1: continuation in the first year, no clear reversal}
+\begin{frame}{Returns continue for a year, then partly reverse}
+  \framesubtitle{The first year is jointly positive, the second jointly negative, and nothing after.}
+  \ttag{Task 1}
   \begin{columns}[T]
-    \begin{column}{0.54\textwidth}
-      \includegraphics[width=\linewidth]{t_by_lag.pdf}
-      \src{Pooled regressions, 17 industries, Aug 1927 -- Sep 2026, t-statistics clustered by month. Dashed: $\pm1.96$.}
+    \begin{column}{0.55\textwidth}
+      \centering\includegraphics[height=5.3cm]{t_by_lag.pdf}
+      \src{Pooled regressions, Aug 1927 -- Sep 2026, t clustered by month. Dashed: $\pm1.96$. Singly, only lags 1 and 5 are significant; blocks in A8.}
     \end{column}
     \begin{column}{0.42\textwidth}
-      \footnotesize
-      \begin{itemize}\setlength{\itemsep}{2pt}
-        \item \textbf{Continuation:} 10 of the first 12 lags are positive (mean $t=1.1$), but only lag 1 ($t=3.65$) and lag 5 ($t=2.65$) are significant. At $h=12$: $t=\npooledTx$.
-        \item \textbf{Reversal:} 9 of lags 13--24 are negative (mean $-0.5$), lag 13 has $t=-1.89$. Lags 25--60 average zero.
-        \item \textbf{Sign regressor:} same shape, significant at lags 1, 5 and 24 (positive) and 22 (negative).
-        \item \textbf{Jointly, by block} (60 single t-statistics give about 3 false positives at 5\%): the slopes of lags 1--12 sum to \njlSumA{} ($t=\njlTA$, Wald $p=\njlPA$), lags 13--24 to $\njlSumB$ ($t=\njlTB$, $p=\njlPB$), lags 25--60 $p=\njlPC$ (A8). Continuation is clear, the reversal is partial.
-        \item \textbf{Why scale?} Without scaling the pooled 12-month slope has $t=\nrawT$, with scaling \nfeTPone{} (since 1950: \nrobRfifty{} vs.\ \nrobTfifty{}). Scaling stops volatile industries and periods from dominating, but the evidence fades in later samples (\nfeTPone, \nrobTforty{}, \nrobTfifty{} from 1927, 1940, 1950).
-      \end{itemize}
+      \card{arrowup}{Continuation, year 1}{Lags 1--12 jointly: $t=\njlTA$, Wald $p=\njlPA$.}
+      \card{arrowdown}{Partial reversal, year 2}{Lags 13--24: $t=\njlTB$, $p=\njlPB$. Years 3--5: $p=\njlPC$.}
+      \card{sliders}{Why scale by volatility?}{12-month slope: $t=\nrawT$ unscaled, \nfeTPone{} scaled. Calm and wild periods get equal weight.}
+      \card{hourglass}{Fading}{Scaled $t$: \nfeTPone{} from 1927, \nrobTforty{} from 1940, \nrobTfifty{} from 1950.}
     \end{column}
   \end{columns}
 \end{frame}
 
-\begin{frame}{Task 2: few industries predict, and none beats the historical mean}
+\begin{frame}{Asset by asset, few industries predict}
+  \framesubtitle{None beats the historical mean out of sample at 5\%; pooling adds up weak slopes.}
+  \ttag{Task 2}
   \begin{columns}[T]
-    \begin{column}{0.54\textwidth}
-      \includegraphics[width=\linewidth]{oos_r2.pdf}
-      \src{$R^2_{OOS}$ against the expanding historical mean, forecasts Jan 1950 -- Sep 2026 (921 months). Blue: Clark--West $p<0.10$.}
+    \begin{column}{0.55\textwidth}
+      \centering\includegraphics[height=5.3cm]{oos_r2.pdf}
+      \src{$R^2_{OOS}$ against the expanding historical mean, forecasts from Jan 1950. Blue: Clark--West $p<0.10$. Slopes, $R^2$: A1.}
     \end{column}
     \begin{column}{0.42\textwidth}
-      \footnotesize
-      \begin{itemize}\setlength{\itemsep}{2pt}
-        \item \textbf{In sample:} 2 of 17 slopes are significant at 5\% (Durables $t=2.24$, Cars $t=2.19$), 3 at 10\% (Clothing, $t=1.96$). Slopes are small ($0.004$ to $0.017$), $R^2\le 0.53\%$.
-        \item \textbf{Durable goods?} Cars and Durables are the most cyclical industries: demand for durables can be postponed, so it swings with the business cycle. But from 1950 only Cars stays positive and significant ($t=\ncarsTfifty$, 10\%), Durables falls to $t=\ndurblTfifty$: the 1930s drive much of it (A1).
-        \item \textbf{Out of sample:} 14 of 17 $R^2_{OOS}$ are negative, mean $\noosMean\%$. Only Cars ($0.28\%$) is significant, at 10\%; none at 5\%.
-        \item \textbf{How can the pooled t be large?} 17 series with a common slope give far more observations than any single industry. All 17 slopes except two are positive, so they add up. Month-clustering removes the cross-correlation, but not the common-slope restriction.
-      \end{itemize}
+      \begin{columns}[T]
+        \begin{column}{0.32\linewidth}\stat{\nslopeSigFive\,/\,17}{significant at 5\%}\end{column}
+        \begin{column}{0.32\linewidth}\stat{14\,/\,17}{negative $R^2_{OOS}$}\end{column}
+        \begin{column}{0.32\linewidth}\stat[wublue]{\ncwSig\,/\,17}{beats the mean}\end{column}
+      \end{columns}
+      \card{industry}{Durable goods lead}{Durables and Cars, the most cyclical. From 1950 only Cars holds ($t=\ncarsTfifty$); it also beats the mean OOS (10\%).}
+      \card{question}{Then why is the pooled t large?}{17 series share one slope: far more observations, and 15 of 17 slopes are positive.}
     \end{column}
   \end{columns}
 \end{frame}
 
-\begin{frame}{Task 3: industry means barely differ, so the fixed effect changes little}
+\begin{frame}{Similar means, so the fixed effect barely matters}
+  \framesubtitle{HLWZ's bias needs unequal Sharpe ratios; industries have nearly equal ones.}
+  \ttag{Task 3}
   \begin{columns}[T]
     \begin{column}{0.5\textwidth}
-      \includegraphics[width=\linewidth]{sharpe_ind.pdf}
-      \src{Annualised Sharpe ratios of the 17 industries, Jul 1926 -- Sep 2026. Regression: $r_{t+1}/\sigma_t$ on $r_{t-12,t}/\sigma_{t-1}$, month-clustered t. HLWZ Sharpe ratios: mean/volatility from their Table 1 (1985--2015); tests: their Table 3.}
+      \centering\includegraphics[height=5.3cm]{sharpe_ind.pdf}
+      \src{Annualised Sharpe ratios, Jul 1926 -- Sep 2026.}
     \end{column}
-    \begin{column}{0.46\textwidth}
-      \footnotesize
-      \begin{itemize}\setlength{\itemsep}{2pt}
-        \item \textbf{As in MOP vs.\ demeaned:} slope \nfeSlopeP{} ($t=\nfeTP$) falls to \nfeSlopeF{} ($t=\nfeTF$). The between-industry part is \nbetweenShare\% of the slope's numerator.
-        \item \textbf{Why the bias exists (Eq.\ 7):} $r_{t-12,t}/\sigma$ contains the industry's mean Sharpe ratio. If the means differ, the regressor correlates with $\mu/\sigma$ and the common slope is pushed up.
-        \item \textbf{Our Sharpe ratios:} \nsrMin{} to \nsrMax{} (sd \nsrSd{}), all positive. Equal means are not rejected: Welch ANOVA $p\approx1$, and a Wald test that accounts for the \navgCor{} correlation between industries $p=\nwaldP$. HLWZ's 55 futures: Sharpe ratios from $-0.22$ to $0.89$ (sd 0.27, about 4 times ours), 9 with negative means; Welch's ANOVA rejects equal means ($p<10^{-3}$) and equal Sharpe ratios ($p<10^{-5}$).
-        \item \textbf{Simulation:} with means spread out 4$\times$, the pooled slope rejects 28\% of the time, the demeaned one 0.7\% (slide~\ref{sl:sim}).
-      \end{itemize}
+    \begin{column}{0.47\textwidth}
+      \begin{columns}[T]
+        \begin{column}{0.49\linewidth}\stat{\nfeTP}{pooled t, as in MOP}\end{column}
+        \begin{column}{0.49\linewidth}\stat[wublue]{\nfeTF}{pooled t, industry means removed}\end{column}
+      \end{columns}
+      \begin{columns}[T]
+        \begin{column}{0.49\linewidth}\lstat{sd \nsrSd}{our 17 Sharpe ratios (\nsrMin{}--\nsrMax, all $>0$)}\end{column}
+        \begin{column}{0.49\linewidth}\lstat{sd 0.27}{HLWZ's 55 futures ($-0.22$--0.89)}\end{column}
+      \end{columns}
+      \card{warning}{Eq.\ (7)}{$r_{t-12,t}/\sigma$ contains the mean Sharpe ratio $\mu/\sigma$. Only if these differ is the slope pushed up.}
+      \card{check}{Equal means not rejected}{Welch $p\approx1$; Wald with correlation $p=\nwaldP$. HLWZ reject ($p<10^{-3}$).}
+    \end{column}
+  \end{columns}
+  \src{$r_{t+1}/\sigma_t$ on $r_{t-12,t}/\sigma_{t-1}$, month-clustered t. HLWZ: Tables 1 and 3. Details in A5.}
+\end{frame}
+
+\begin{frame}{The trend rule does not beat a long-only tilt}
+  \framesubtitle{Unscaled TSMOM earns less than TSH, and the profit comes from the long leg.}
+  \ttag{Task 4}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \centering\includegraphics[height=5.3cm]{cum_returns.pdf}
+      \src{Compounded excess returns, Aug 1927 -- Sep 2026, log scale. TSMOM: 40\% per industry (portfolio vol 33.6\%).}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \stat[wublue]{$\ndifMean\%$ a year}{TSMOM$^{u}$ $-$ TSH, $t=\ndifT$: not significant, and in TSH's favour}
+      \card{arrowup}{The profit is the long leg}{Long leg +6.8\% a year ($t=5.3$), short leg $-1.8\%$ ($t=-1.4$).}
+      \card{history}{TSH is 1/N since 1938}{Long 98\% of months. Means were negative only after the 1929--32 crash (A7).}
+      \card{tachometer}{Scaling levers up}{Sharpe ratio 0.31 $\to$ 0.50, mean 5.0\% $\to$ 16.8\% a year.}
     \end{column}
   \end{columns}
 \end{frame}
 
-\begin{frame}{Task 4: the trend rule does not beat a long-only tilt}
+\begin{frame}{The strategies in numbers}
+  \framesubtitle{The CAPM alpha is momentum. Above \ncostBE\,bp of costs, TSMOM falls behind TSH.}
+  \ttag{Task 4}
+  \tabsrc{tab_strategies.tex}{Annualised, in \%. Newey--West t (12 lags). UMD $\beta$: loading on Mom in the four-factor model (Mkt-RF, SMB, HML, Mom). $^{*}$, $^{**}$, $^{***}$: 10, 5, 1\% level.}
+  \vspace{1mm}
   \begin{columns}[T]
-    \begin{column}{0.5\textwidth}
-      \includegraphics[width=\linewidth]{cum_returns.pdf}
-      \src{Compounded excess returns, Aug 1927 -- Sep 2026, log scale. TSMOM is scaled to 40\% per industry (vol 33.6\%).}
+    \begin{column}{0.49\textwidth}
+      \card{magic}{The alpha is momentum}{CAPM alpha 14.9\% ($t=3.7$) shrinks to 2.2\% ($t=0.6$) once Mom is in.}
     \end{column}
-    \begin{column}{0.46\textwidth}
-      \footnotesize
-      \begin{itemize}\setlength{\itemsep}{2pt}
-        \item \textbf{Equal footing:} TSMOM without scaling earns 5.0\% a year ($t=3.2$) with Sharpe ratio 0.31, TSH 7.6\% ($t=4.2$), 0.44. The difference is $-2.6\%$ ($t=\ndifT$): not significant, and in TSH's favour.
-        \item \textbf{Legs:} the long leg earns 6.8\% (TSMOM, $t=5.3$) and 8.1\% (TSH, $t=4.6$). The short leg loses 1.8\% ($t=-1.4$) and 0.5\% ($t=-0.7$). The profit is the long leg.
-        \item \textbf{TSH is long 98\% of the time} (94\%--100\% by industry, A7): the historical means turned negative only in the 1929--32 crash, and every industry has been long since 1938. TSH is 1/N with an occasional short, TSMOM is long 66\% of the time.
-        \item \textbf{Scaling:} lifts the mean from 5.0\% to 16.8\% and the Sharpe ratio from 0.31 to 0.50, at 33.6\% volatility. It levers up when volatility is low.
-      \end{itemize}
+    \begin{column}{0.49\textwidth}
+      \card{money}{Costs: break-even \ncostBE\,bp}{TSMOM turns over 8.7$\times$ a year; Sharpe ratio 0.47 at 10\,bp, 0.43 at 25\,bp (A3).}
     \end{column}
   \end{columns}
 \end{frame}
 
-\begin{frame}{Task 4: the strategies in numbers}
-  \tabsrc{tab_strategies.tex}{Annualised, in \%. Mean, volatility and alphas in \% per year; t-statistics Newey--West with 12 lags. UMD $\beta$: loading on Mom in the four-factor regression (Mkt-RF, SMB, HML, Mom). $^{*}$, $^{**}$, $^{***}$: 10, 5, 1\% level.}
-  \smallskip
-  \small
-  \begin{itemize}\setlength{\itemsep}{2pt}
-    \item TSMOM's CAPM alpha of 14.9\% ($t=3.7$) shrinks to 2.2\% ($t=0.6$) once Mom is in: the strategy loads on the momentum factor, which is what a 12-month rule should do.
-    \item Costs, the same for every strategy (our assumption; the papers report gross returns): TSMOM turns over 8.7 times a year, its Sharpe ratio falls from 0.50 to 0.47 at 10\,bp one-way and 0.43 at 25\,bp. Above \ncostBE\,bp it falls below TSH, which hardly trades (A3).
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{Task 5: no ``smile'', and no edge in the paper's sample}
+\begin{frame}{No ``smile'' in industries}
+  \framesubtitle{TSMOM does not insure against market crashes here. It just earns less in them.}
+  \ttag{Task 5}
   \begin{columns}[T]
-    \begin{column}{0.5\textwidth}
-      \includegraphics[width=\linewidth]{smile.pdf}
-      \src{Quarterly TSMOM return against the quarterly market excess return, 1927--2026, with a quadratic fit (95\% band).}
+    \begin{column}{0.52\textwidth}
+      \centering\includegraphics[height=5.3cm]{smile.pdf}
+      \src{Quarterly TSMOM return against the market excess return, 1927--2026, quadratic fit (95\% band).}
     \end{column}
-    \begin{column}{0.46\textwidth}
-      \footnotesize
-      \begin{itemize}\setlength{\itemsep}{2pt}
-        \item \textbf{Fit:} $0.044 + 0.22\,m - 0.44\,m^2$; the curvature is negative and insignificant ($t=-1.4$). MOP find a positive curvature.
-        \item \textbf{Extreme quarters:} TSMOM earns $+2.9\%$ in the worst 10\% of market quarters (market $-17\%$), $+4.2\%$ in the middle and $+6.9\%$ in the best 10\% (market $+20\%$). It does not insure against crashes here, it just earns less.
-        \item \textbf{Why TSMOM can do well in crises:} a long crash builds a trend, so the rule is short into the next leg (1931: $+55\%$, market $-44\%$; 2008: $+26\%$, $-38\%$). But the 1937 whipsaw lost 19\% when the market fell 35\%.
-      \end{itemize}
+    \begin{column}{0.45\textwidth}
+      \begin{columns}[T]
+        \begin{column}{0.49\linewidth}\stat[wublue]{$-$0.44}{curvature ($t=-1.4$); MOP: positive}\end{column}
+        \begin{column}{0.49\linewidth}\stat{+2.9\%}{in the worst 10\% of quarters (market $-17\%$)}\end{column}
+      \end{columns}
+      \card{umbrella}{Why trends can pay in crises}{A long crash builds a trend, so the rule is short into the next leg: 1931 +55\% (market $-44\%$), 2008 +26\% ($-38\%$).}
+      \card{refresh}{But whipsaws hurt}{1937: $-19\%$ while the market fell 35\%.}
     \end{column}
   \end{columns}
 \end{frame}
 
-\begin{frame}{Task 5: the Sharpe ratios of the four strategies by period}
+\begin{frame}{In MOP's sample, the trend rule trails 1/N}
+  \framesubtitle{TSMOM's edge is a pre-1985 story.}
+  \ttag{Task 5}
   \begin{columns}[T]
-    \begin{column}{0.46\textwidth}
-      \includegraphics[width=\linewidth]{sr_periods.pdf}
-      \src{Annualised Sharpe ratios of monthly excess returns.}
+    \begin{column}{0.52\textwidth}
+      \centering\includegraphics[height=5.3cm]{sr_periods.pdf}
+      \src{Annualised Sharpe ratios of monthly excess returns. Table in A10.}
     \end{column}
-    \begin{column}{0.5\textwidth}
-      \small
-      \tabsrc{tab_sub.tex}{Paper sample: 1985--2009.}
-      \smallskip
-      \begin{itemize}\setlength{\itemsep}{2pt}
-        \item \textbf{Before 1985:} TSMOM (0.55) beats 1/N (0.38) and TSH (0.34); mean return $t=3.7$.
-        \item \textbf{1985--2009:} TSMOM 0.40 against 1/N and TSH 0.48.
-        \item \textbf{After 2009:} 0.47 against 0.74, the market's best Sharpe ratio in the sample (0.87).
-      \end{itemize}
+    \begin{column}{0.45\textwidth}
+      \vspace{1mm}
+      \card{trophy}{1927--1984: trend wins}{TSMOM 0.55 against 1/N 0.38 and TSH 0.34.}
+      \card[colback=accentlight]{calendar}{1985--2009, MOP's sample}{TSMOM 0.40 against 0.48. MOP report above 1 for futures.}
+      \card{thumbsdown}{2010--2026: trend lags}{TSMOM 0.47 against 0.74; the market reaches 0.87.}
     \end{column}
   \end{columns}
 \end{frame}
@@ -401,138 +466,164 @@
 \section{Comparison and interpretation}
 % =====================================================================
 
-\begin{frame}{Our numbers against the papers, and why they differ}
+\begin{frame}{Our numbers against the papers}
+  \framesubtitle{Same pattern in the regressions, far weaker profits: one asset class, not four.}
+  \ttag{Task 6}
   \scriptsize
-  \renewcommand{\arraystretch}{1.08}
-  \begin{tabularx}{\linewidth}{@{}p{3.9cm}XX@{}}
+  \renewcommand{\arraystretch}{1.05}
+  \begin{tabularx}{\linewidth}{@{}p{4.6cm}XX@{}}
     \toprule
     & \textbf{Papers (futures)} & \textbf{Ours (17 industries)} \\
     \midrule
-    Pooled slope on past 12-month return, no scaling & MOP Tab.\ 6: 0.019, $t=3.57$ & \nrawSlope, $t=\nrawT$ \\
-    Pooled t at $h=12$ (scaled lagged return) & about 4 (HLWZ Fig.\ 3) & \npooledTx \\
-    Pooled t, scaled 12-month return (task 3) & 4.34 (HLWZ Tab.\ 4); 1.68 unscaled (Tab.\ 6) & \nfeTP; \nrawT{} unscaled \\
+    Pooled slope, 12-month return, no scaling & MOP Tab.\ 6: 0.019, $t=3.57$ & \nrawSlope, $t=\nrawT$ \\
+    Pooled t, scaled 12-month return & 4.34 (HLWZ Tab.\ 4); 1.68 unscaled & \nfeTP; \nrawT{} unscaled \\
     Asset by asset, significant slopes & 8 of 55 at 10\% & 3 of 17 at 10\%, 2 at 5\% \\
-    $R^2_{OOS}$ negative; mean; significant & 45 of 55; $-0.67\%$; 3 & 14 of 17; $\noosMean\%$; 1 (10\%) \\
-    Sharpe ratios across assets; equal means & $-0.22$ to $0.89$ (sd 0.27); rejected, $p<10^{-3}$ & \nsrMin{} to \nsrMax{} (sd \nsrSd); not rejected (Wald $p=\nwaldP$) \\
-    TSM long--short, equal weights, 1986--2015 & 0.39\%/month ($t=4.73$) & 0.40\%/month ($t=2.25$) \\
-    TSH, same window & 0.25\%/month ($t=2.70$) & 0.68\%/month ($t=3.01$) \\
-    TSM $-$ TSH, same window & $+0.14\%$/month ($p=0.19$) & $-0.28\%$/month ($p=0.30$) \\
+    $R^2_{OOS}$ negative; mean & 45 of 55; $-0.67\%$ & 14 of 17; $\noosMean\%$ \\
+    Sharpe ratios across assets; equal means & $-0.22$ to $0.89$; rejected & \nsrMin{} to \nsrMax; not rejected \\
+    TSM; TSH; TSM $-$ TSH, \%/month 1986--2015 & 0.39; 0.25; +0.14 ($p=0.19$) & 0.40; 0.68; $-0.28$ ($p=0.30$) \\
     TSMOM Sharpe ratio, 1985--2009 & above 1 (MOP) & 0.40 \\
     Quadratic term, quarterly & positive (smile) & $-0.44$ ($t=-1.4$) \\
     \bottomrule
   \end{tabularx}
-  \smallskip
-
-  \textbf{Why the numbers differ.} (1)~\emph{Assets:} futures span bonds, currencies, commodities and equities with low mutual correlation; our 17 industries are one asset class (average correlation \navgCor{}), so diversification adds little and the Sharpe ratio stays near 0.5 (next slide). (2)~\emph{Means:} futures differ strongly in mean returns, which inflates the pooled slope and the TSM--TSH gap; industries do not. (3)~\emph{Sample:} 1927--2026 against 1985--2009/2015; the 1930s add large, volatile trends. (4)~\emph{Returns:} value-weighted cash-market returns against fully collateralised futures; no roll or margin effects. The matching 0.40\% vs.\ 0.39\% is a coincidence of levels, not a replication.
-  \src{MOP (2012) Table 6 (SSRN version), text; HLWZ (2020) Tables 1--4, 6, 10 and Fig.\ 3; HLWZ: 55 futures 1985--2015, OOS from 2000. Our numbers: main.R, output/hlwz\_check.csv.}
+  \normalsize
+  \vspace{2mm}
+  \begin{columns}[T]
+    \begin{column}{0.24\textwidth}\card{globe}{Assets}{4 asset classes vs one market ($\rho=\navgCor$)}\end{column}
+    \begin{column}{0.24\textwidth}\card{scale}{Means}{Futures premia differ, industry means do not}\end{column}
+    \begin{column}{0.24\textwidth}\card{calendar}{Sample}{1927--2026 vs 1985--2015; 1930s trends}\end{column}
+    \begin{column}{0.24\textwidth}\card{exchange}{Returns}{Cash value-weighted vs collateralised futures}\end{column}
+  \end{columns}
+  \src{MOP (2012) Table 6 (SSRN version); HLWZ (2020) Tables 1--4, 6, 10. Ours: main.R, output/hlwz\_check.csv. The matching 0.40 vs 0.39 is a coincidence of levels, not a replication.}
 \end{frame}
 
-\begin{frame}{Interpretation: is trend-following profit evidence of predictability?}
+\begin{frame}{Predictability has the right shape, but is too small}
+  \framesubtitle{The behavioural pattern shows up; the money comes from holding industries long.}
+  \ttag{Task 6}
   \begin{columns}[T]
-    \begin{column}{0.52\textwidth}
-      \footnotesize
-      \begin{itemize}\setlength{\itemsep}{2pt}
-        \item \textbf{Weak at best.} Slopes are weak by industry, $R^2_{OOS}$ is negative on average, and TSH, which ignores past returns, earns more. The pooled slope is significant (\nfeTFone{} with industry means removed) only because 17 series share one slope; it fades to \nrobFEfifty{} since 1950.
-        \item \textbf{Under-reaction:} investors update slowly on news (conservatism, Barberis, Shleifer \& Vishny 1998) and news spreads slowly (Hong \& Stein 1999), so prices drift in the direction of the news: continuation.
-        \item \textbf{Over-reaction:} overconfident investors (Daniel, Hirshleifer \& Subrahmanyam 1998) and trend chasers push prices past fair value, which later corrects: reversal.
-        \item \textbf{Our evidence for this shape:} lags 1--12 jointly positive ($t=\njlTA$), lags 13--24 negative but weaker ($t=\njlTB$, Wald $p=\njlPB$), nothing after two years. MOP too find the reversal strongest in the year right after the trend. The shape fits, the size is small.
-        \item \textbf{HLWZ view:} the 12-month return is a noisy estimate of the mean; industry means are similar, so there is little to select.
-      \end{itemize}
+    \begin{column}{0.32\textwidth}
+      \card{arrowup}{Under-reaction}{Slow updating and slow news diffusion: prices drift on. Our lags 1--12: $t=\njlTA$.}
     \end{column}
-    \begin{column}{0.44\textwidth}
-      \begin{block}{What the data say}
-        In U.S. industries the 12-month sign adds nothing beyond the mean: TSMOM $-$ TSH is $-2.6\%$ a year ($t=-1.2$), and the four-factor alpha is zero ($t=0.6$).
-      \end{block}
-      \begin{block}{What they cannot say}
-        That predictability is absent. With $R^2$ of 0.1--0.5\% per industry, a single industry has little power, and the pooled slope of \nfeSlopeShort{} survives the industry-mean correction. If it is real, it is too small to beat a long-only tilt.
-      \end{block}
+    \begin{column}{0.32\textwidth}
+      \card{arrowdown}{Over-reaction}{Overconfidence and trend chasing push prices too far. Lags 13--24: $t=\njlTB$.}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \card{scale}{HLWZ: noisy means}{The 12-month return is a noisy estimate of the mean. Similar means: little to select.}
     \end{column}
   \end{columns}
-  \src{Papers: MOP (2012), HLWZ (2020). Behavioural models as cited in MOP (footnote 3): Barberis, Shleifer \& Vishny (1998, JFE), Daniel, Hirshleifer \& Subrahmanyam (1998, JF), Hong \& Stein (1999, JF).}
+  \vspace{2mm}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \vtile{What the data say}{The 12-month sign adds nothing beyond the mean:\\ TSMOM$^{u}$ $-$ TSH $=-2.6\%$ a year ($t=-1.2$), four-factor alpha $t=0.6$}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \vtile[wublue]{What they cannot say}{that predictability is absent: $R^2$ of 0.1--0.5\% gives little power, and the pooled slope (\nfeSlopeShort) survives demeaning}
+    \end{column}
+  \end{columns}
+  \banner[bulb]{Verdict: weak predictability, real but too small to beat a long-only tilt.}
+  \src{Behavioural models as cited in MOP (footnote 3): Barberis, Shleifer \& Vishny (1998, JFE); Daniel, Hirshleifer \& Subrahmanyam (1998, JF); Hong \& Stein (1999, JF).}
 \end{frame}
 
-\begin{frame}{Would futures across asset classes show stronger results? Yes, in profits}
+\begin{frame}{Futures should earn more, not predict more}
+  \framesubtitle{Diversification turns the same small edge into a Sharpe ratio above 1.}
+  \ttag{Task 6}
   \begin{columns}[T]
-    \begin{column}{0.54\textwidth}
-      \footnotesize
-      \begin{itemize}\setlength{\itemsep}{3pt}
-        \item \textbf{Diversification.} Trends in oil, Bunds and the yen have little to do with each other; trends in 17 U.S. industries do. An equal-weight portfolio of $S$ trend strategies has a Sharpe ratio of about $\overline{SR}\sqrt{S/(1+(S-1)\bar\rho)}$.
-        \item \textbf{Different means.} Futures earn different premia (equity, term, carry, roll yield), some near zero or negative, so a rule that is short the losers earns money without predictability: HLWZ's channel. All 17 industries have positive means (A7).
-        \item \textbf{Crisis hedges.} In equity crashes bonds, gold and the yen often rise, so a futures trend book gains from several asset classes at once; an all-equity book can only go short stocks, and is hit by the rebound (1933, 2009).
-        \item \textbf{Not more predictability.} None of the three needs past returns to predict future returns; they raise the profit of the rule, not the evidence for predictability.
-      \end{itemize}
+    \begin{column}{0.5\textwidth}
+      \card{globe}{Diversification}{Trends in oil, Bunds and the yen are unrelated; trends in 17 U.S. industries are not.}
+      \card{scale}{Different means}{Some futures earn near-zero or negative premia; shorting them pays without any predictability.}
+      \card{umbrella}{Crisis hedges}{Bonds, gold and the yen often rise in equity crashes. An all-equity book can only short stocks.}
     \end{column}
-    \begin{column}{0.42\textwidth}
-      \begin{block}{The arithmetic, with our numbers}
-        A single-industry TSMOM strategy has an average Sharpe ratio of \nsrSingle, and the 17 strategies have an average correlation of \nrhoSingle. The formula gives \nsrImplied{} for the portfolio (actual: \ntsmomSR).\\[4pt]
-        With uncorrelated assets, the same per-asset edge would give \nsrZero{}: the size of MOP's Sharpe ratio above 1.
-      \end{block}
+    \begin{column}{0.46\textwidth}
+      \centering
+      \begin{tikzpicture}[x=1cm, y=1cm, every node/.style={font=\footnotesize}]
+        \node[fill=wulight, minimum width=5.6cm, minimum height=0.95cm, text width=5.3cm, align=center] (a) at (0,0)
+          {{\large\bfseries\color{wunavy}\nsrSingle}\\ average SR of one industry's TSMOM};
+        \node[fill=wunavy, text=white, minimum width=5.6cm, minimum height=0.95cm, text width=5.3cm, align=center] (b) at (0,-1.7)
+          {{\large\bfseries \nsrImplied{} \normalsize(actual \ntsmomSR)}\\ 17 industries, correlation \nrhoSingle};
+        \node[fill=wublue, text=white, minimum width=5.6cm, minimum height=0.95cm, text width=5.3cm, align=center] (c) at (0,-3.4)
+          {{\large\bfseries \nsrZero}\\ same edge, uncorrelated assets: MOP's level};
+        \draw[-{Latex[length=2mm]}, wunavy, line width=1.2pt] (a) -- node[right=8pt, fill=white] {$\overline{SR}\sqrt{\tfrac{S}{1+(S-1)\bar\rho}}$} (b);
+        \draw[-{Latex[length=2mm]}, wunavy, line width=1.2pt] (b) -- node[right=8pt, fill=white] {$\bar\rho = 0$} (c);
+      \end{tikzpicture}
     \end{column}
   \end{columns}
   \src{Single-industry strategies: $\mathrm{sign}(r_{t-12,t})\,0.4/\sigma_t\,r_{t+1}$, Aug 1927 -- Sep 2026. The formula assumes equal volatilities, which the 40\% target gives.}
 \end{frame}
 
-\begin{frame}{Investor implication: keep the benchmark, test a futures pilot}
+\begin{frame}{Investor: keep the benchmark, test a futures pilot}
+  \framesubtitle{Industry trend following adds nothing beyond holding the industries.}
+  \ttag{Task 6}
   \begin{columns}[T]
-    \begin{column}{0.54\textwidth}
-      \small
-      \tabsrc{tab_mix.tex}{Sharpe ratios of monthly excess returns; 80/20 and 50/50: market / TSMOM, fixed weights chosen by us for illustration (not from the papers). TSMOM runs at 34\% volatility, so 20\% of capital is about a third of the risk.}
-      \smallskip
-      \begin{block}{Recommendation}
-        \textbf{Keep the stock benchmark} for U.S. industry trend following. Pilot a small allocation only in a cross-asset futures version.
-      \end{block}
+    \begin{column}{0.2\textwidth}\lstat{Adopt}{U.S. industry TSMOM}\end{column}
+    \begin{column}{0.2\textwidth}\lstat{Pilot}{cross-asset futures only}\end{column}
+    \begin{column}{0.2\textwidth}\stat[wublue]{Keep \checkmark}{the stock benchmark}\end{column}
+  \end{columns}
+  \vspace{1mm}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \tabsrc{tab_mix.tex}{Sharpe ratios; 80/20 and 50/50: market / TSMOM, illustrative fixed weights (our choice). TSMOM runs at 34\% volatility, so 20\% of capital is about a third of the risk.}
     \end{column}
-    \begin{column}{0.42\textwidth}
-      \small
-      \begin{block}{One quantitative reason}
-        TSMOM earns 2.2\% a year of four-factor alpha ($t=0.6$) and trails the long-only TSH by 2.6\% ($t=-1.2$). Since 2010 an 80/20 mix has Sharpe ratio 0.86 against 0.87 for the market, and its correlation with the market rose from 0.03 to 0.46. The full-sample gain (0.44 to 0.58) comes from before 1985.
-      \end{block}
-      \begin{block}{One condition that would change it}
-        A multi-asset futures version with net Sharpe ratio above 0.7 and correlation with equities below 0.2 over a trailing 10 years, and a TSMOM $-$ TSH gap with $t>2$ out of sample.
-      \end{block}
+    \begin{column}{0.47\textwidth}
+      \card{linechart}{One quantitative reason}{Since 2010 an 80/20 mix has SR 0.86 against 0.87 for the market; its correlation with the market rose from 0.03 to 0.46.}
+      \card{flag}{What would change it}{A futures version with net SR $>0.7$, correlation with equities $<0.2$ (10 years), and TSMOM $-$ TSH with $t>2$ out of sample.}
     \end{column}
   \end{columns}
 \end{frame}
 
 \begin{frame}{Limitations}
-  \small
-  \begin{itemize}\setlength{\itemsep}{4pt}
-    \item \textbf{Costs:} the main results are gross, as in the papers. Our cost levels (0--50\,bp one-way) are assumptions; TSMOM falls below TSH above \ncostBE\,bp. Turnover ignores the drift of weights between rebalancing dates; shorting costs, financing of the 2--3 times leverage and the 1930s market structure are not modelled.
-    \item \textbf{Leverage:} the 40\% rule gives weights up to $0.4/0.03 = 13$ per quiet industry; the strategy's maximum drawdown is $-96\%$. A cap or a portfolio volatility target would change the volatility and the drawdown; the unscaled TSMOM against TSH comparison does not depend on it.
-    \item \textbf{Size of the pooled t:} HLWZ show that the month-clustered t over-rejects for futures (bootstrap 5\% critical value 4.83 against their 4.34). We did not bootstrap; in our simulation with industry-like data the pooled test rejects 2.7\% of the time at a nominal 2.5\%, so the distortion looks small here.
-    \item \textbf{Hindsight in diagnostics:} the pooled and demeaned regressions and the Sharpe ratios of the industries use the whole sample. The trading rules do not.
-    \item \textbf{Power:} 17 industries within one stock market are highly correlated; a non-rejection is weak evidence of no predictability. Three of 17 slopes at 10\% is close to the 1.7 expected by chance, and also to what a small true effect would give.
-    \item \textbf{Data:} industry definitions are reassigned annually, early CRSP data are thin, and daily and monthly returns disagree by up to 3\,pp in rare months. We use both as given.
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{Check on simulated data: the code recovers what we put in}\label{sl:sim}
+  \framesubtitle{None reverses the verdict; costs and leverage would make TSMOM look worse.}
   \begin{columns}[T]
-    \begin{column}{0.58\textwidth}
-      \tabsrc{tab_sim.tex}{17 independent assets with the means and volatilities of the industries, 1\,190 months, 150 runs per scenario. Reject: share of runs with $t>1.96$.}
+    \begin{column}{0.49\textwidth}
+      \card{money}{Costs}{Main results gross, as in the papers. Cost levels are our assumption; break-even \ncostBE\,bp. No shorting or financing costs.}
+      \card{tachometer}{Leverage}{40\% rule gives weights up to 13 per quiet industry; maximum drawdown $-96\%$.}
+      \card{search}{Size of the pooled t}{No bootstrap. Our simulation rejects 2.7\% at a nominal 2.5\%: small distortion.}
     \end{column}
-    \begin{column}{0.38\textwidth}
-      \footnotesize
-      \begin{itemize}\setlength{\itemsep}{2pt}
-        \item \textbf{No predictability:} the pooled slope is near 0 and rejects about 3\% of the time.
-        \item \textbf{Means spread 4$\times$:} the pooled slope rejects 28\%, the demeaned one 0.7\%. The fixed-effect mechanism of HLWZ Eq.\ (7) works in our code.
-        \item \textbf{True predictability} ($\varphi=0.10$): the demeaned slope is 0.0059 and rejects in 93\% of runs; a back-of-the-envelope slope (sum of 12 monthly shocks) is about \nsimTheo.
-        \item In every world TSMOM earns less than TSH: the 12-month sign is a poor estimate of the mean.
-        \item \textbf{Demeaning costs a little:} with an overlapping 12-month predictor, removing industry means biases the slope down by about $1/T\approx-0.001$ (iid: $-0.001$, no rejections; Hjalmarsson 2010, cited in HLWZ). Our demeaned $t$ is slightly conservative.
-      \end{itemize}
+    \begin{column}{0.49\textwidth}
+      \card{history}{Hindsight in diagnostics}{Pooled regressions and Sharpe ratios use the full sample; the trading rules do not.}
+      \card{signal}{Power}{17 correlated industries: not rejecting is weak evidence of no predictability.}
+      \card{database}{Data}{Industry definitions change yearly; early CRSP is thin; daily and monthly returns differ by up to 3\,pp in rare months.}
     \end{column}
   \end{columns}
 \end{frame}
 
-\begin{frame}{Main findings}
-  \begin{enumerate}\setlength{\itemsep}{6pt}
-    \item In 17 U.S. industries, past 12-month returns predict only weakly: 2 of 17 slopes significant at 5\%, 14 of 17 negative $R^2_{OOS}$.
-    \item The pooled t-statistic of \nfeTPone{} is not an industry-mean artefact here (demeaned: \nfeTFone), because Sharpe ratios differ little across industries; it fades to \nrobFEfifty{} since 1950.
-    \item TSMOM, TSMOM unscaled, TSH and 1/N have similar Sharpe ratios of 0.3--0.5. The long leg earns, the short leg loses, and TSMOM $-$ TSH is $-2.6\%$ a year.
-    \item The ``smile'' in extreme markets and the Sharpe ratio above 1 of the futures evidence do not carry over to industries: with uncorrelated assets our per-industry edge would give \nsrZero, with correlated industries it gives \ntsmomSR.
-    \item For an investor: keep the benchmark; revisit with a diversified futures implementation.
-  \end{enumerate}
+\begin{frame}{Simulated data: the code finds what we put in}\label{sl:sim}
+  \framesubtitle{The tests reject when they should, and stay quiet when they should.}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \tabsrc{tab_sim.tex}{17 independent assets with the industries' means and volatilities, 1\,190 months, 150 runs per scenario. Reject: share of runs with $t>1.96$.}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \card{check}{No predictability}{Pooled slope near 0, rejects about 3\% of runs.}
+      \card{scale}{Means spread 4$\times$}{Pooled rejects 28\%, demeaned 0.7\%: HLWZ's Eq.\ (7) at work.}
+      \card{target}{True predictability ($\varphi=0.10$)}{Demeaned slope rejects in 93\% of runs.}
+      \card{filter}{Demeaning bias}{About $-1/T\approx-0.001$: our demeaned t is conservative (Hjalmarsson 2010).}
+    \end{column}
+  \end{columns}
 \end{frame}
+
+\begin{frame}{Summary}
+  \framesubtitle{Time series momentum in U.S. industries: a little predictability, no extra profit.}
+  \card[after skip=7pt]{search}{Weak predictability industry by industry}{\nslopeSigFive{} of 17 slopes significant at 5\%, 14 of 17 negative $R^2_{OOS}$.}
+  \card[after skip=7pt]{scale}{The pooled t is not an industry-mean artefact here}{\nfeTPone{} as in MOP, \nfeTFone{} demeaned, since Sharpe ratios barely differ; it fades to \nrobFEfifty{} since 1950.}
+  \card[after skip=7pt]{history}{No edge over a long-only tilt}{TSMOM$^{u}$ $-$ TSH $=-2.6\%$ a year. The long leg earns, the short leg loses.}
+  \card[after skip=7pt]{globe}{The futures results do not carry over}{No smile; Sharpe ratio \ntsmomSR, against \nsrZero{} if industries were uncorrelated.}
+  \card[after skip=7pt]{bank}{For an investor: keep the benchmark}{Revisit with a diversified futures implementation.}
+\end{frame}
+
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain, noframenumbering]
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[anchor=north east] at ([xshift=-0.6cm, yshift=-0.35cm]current page.north east)
+      {\includegraphics[width=1.7cm]{wu_logo.png}};
+    \fill[wublue] ([xshift=0.5cm, yshift=0.9cm]current page.west)
+      rectangle ([xshift=-0.5cm, yshift=-0.9cm]current page.east);
+    \node[anchor=west] at ([xshift=1.1cm]current page.west)
+      {\includegraphics[width=0.9cm]{comments.png}\hspace{0.5cm}{\rmfamily\bfseries\LARGE\color{white}Thank you. Questions?}};
+    \node[anchor=north west] at ([xshift=1.1cm, yshift=-1.3cm]current page.west)
+      {\small\bfseries\color{wunavy}Jacopo Burigana \textperiodcentered{} Matus Holzmann \textperiodcentered{} Martin Pell};
+    \node[anchor=south east] at ([xshift=-0.6cm, yshift=0.4cm]current page.south east)
+      {\includegraphics[height=0.3cm]{wu_accreditation.png}};
+  \end{tikzpicture}
+\end{frame}}
 
 % =====================================================================
 \appendix
@@ -540,7 +631,7 @@
 % =====================================================================
 
 \begin{frame}{A1  Asset by asset: slopes, $R^2$ and out-of-sample $R^2$}
-  \tabsrc[0.6\linewidth]{tab_asset.tex}{$r_{t+1}$ on $r_{t-12,t}$ (HLWZ Eq.\ 1), longest sample (Jul 1927 -- Sep 2026), Newey--West 12 lags; ``from 1950'': same regression, returns from Jan 1950; $R^2_{OOS}$ vs.\ expanding historical mean, forecasts from Jan 1950; Clark--West one-sided $p$.}
+  \tabsrc[0.5\linewidth]{tab_asset.tex}{$r_{t+1}$ on $r_{t-12,t}$ (HLWZ Eq.\ 1), longest sample (Jul 1927 -- Sep 2026), Newey--West 12 lags; ``from 1950'': same regression, returns from Jan 1950; $R^2_{OOS}$ vs.\ expanding historical mean, forecasts from Jan 1950; Clark--West one-sided $p$.}
 \end{frame}
 
 \begin{frame}{A2  Long and short legs of strategies 3 and 4}
@@ -614,6 +705,28 @@
       Reading 60 single t-statistics invites false positives (about 3 at 5\%). Tested by block, the first year continues ($p=\njlPA$), the second year partially reverses ($p=\njlPB$), and years 3--5 show nothing ($p=\njlPC$).
     \end{column}
   \end{columns}
+\end{frame}
+
+
+\begin{frame}{A9  Data check: summary statistics by industry}
+  \begin{columns}[T]
+    \begin{column}{0.6\textwidth}
+      \tabsrc{tab_data.tex}{Monthly excess returns (return $-$ RF), \nnobsM{} months Jul 1926 -- Sep 2026. Ken French data library, CRSP 202609.}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \footnotesize
+      \begin{itemize}\setlength{\itemsep}{2pt}
+        \item No missing values, no $-99.99$ codes. Mom starts Jan 1927.
+        \item Daily returns compounded within a month differ from the monthly return by up to \ncmpMax\,pp, in \ncmpShare\% of the cells.
+        \item EWMA volatility from \nsigMin{} (Utilities, Apr 1965) to \nsigMax{} (Mines, Nov 2008).
+        \item Skewness clearly positive only for Durables, Steel, Cars and Transport, driven by 1932--33.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{A10  Sharpe ratios of the four strategies by period}
+  \tabsrc[0.7\linewidth]{tab_sub.tex}{Annualised Sharpe ratios of monthly excess returns. Paper sample: 1985--2009.}
 \end{frame}
 
 \end{document}
