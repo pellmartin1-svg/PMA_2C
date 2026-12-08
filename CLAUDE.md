@@ -1,7 +1,7 @@
 # PMA 2C: time series momentum
 
 Portfolio Management Applications (WU Vienna, winter term 2026/27), assignment 2C.
-The task is in `2C_time_series_momentum.pdf` (local only), the submission rules in `PMA_Session_1.pdf` (slides 6-10).
+The task is in `2C_time_series_momentum.pdf` (in the repo), the submission rules in `PMA_Session_1.pdf` (slides 6-10).
 
 **Deadline:** the Topic 2 presentation is on Dec 11, 2026. Upload the solution files the day before (Dec 10).
 
@@ -37,7 +37,8 @@ Tasks: (1) pooled t-stats by lag h = 1..60, both regressions; (2) asset by asset
 - After compiling the slides, delete `.log .aux .toc .out .nav .snm`.
 - Commit messages carry no Claude co-author line.
 
-## Status (2026-12-03)
-- Done: main.R for all tasks, simulation check, first full deck (25 main + backup A1-A6).
+## Status (2026-12-08)
+- Done: main.R for all tasks, simulation check, full deck (20 main + backup A1-A8).
+- 2026-12-08: checked against the task PDF; task 3 predictor now r_{t-12,t}/sigma_{t-1} as the task says; added cost grid + break-even, joint lag tests, task 2 from 1950, TSH long share by industry, correlation-aware Wald test, futures-vs-industries slide. Details in Update.md.
 - Group: Burigana, Jacopo; Holzmann, Matus; Pell, Martin (on the cover).
-- Open: check the numbers on the slides once more against `output/`.
+- Open: HLWZ's futures Sharpe ratios (range or sd) for slide 9; needs the HLWZ PDF.

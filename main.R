@@ -2,7 +2,7 @@
 # run with Rscript main.R; needs only 2026wt_2C.RData (instructor file), in the same folder as this script or in data/
 # writes all tables and charts to output/ next to the script
 
-pkgs <- c("data.table", "sandwich", "lmtest", "knitr", "ggplot2", "patchwork", "scales")
+pkgs <- c("data.table", "sandwich", "lmtest", "knitr", "ggplot2", "scales")
 new <- pkgs[!pkgs %in% rownames(installed.packages())]
 if (length(new)) install.packages(new, repos = "https://cloud.r-project.org")
 invisible(lapply(pkgs, library, character.only = TRUE))
@@ -33,7 +33,6 @@ stopifnot(identical(mo, unique(format(IND.D$date, "%Y-%m"))))
 # data check: do daily returns compound to the monthly ones?
 dm <- format(IND.D$date, "%Y-%m")
 cmp <- sapply(inds, function(s) tapply(1 + IND.D[[s]] / 100, dm, prod) - 1 - IND.M[[s]] / 100)
-cmp_max <- apply(abs(cmp), 2, max)
 cmp_bad <- which(abs(cmp) > 0.005, arr.ind = TRUE)   # gaps above 0.5pp
 cmp_tab <- data.table(month = rownames(cmp)[cmp_bad[, 1]], ind = inds[cmp_bad[, 2]],
                       gap_pp = 100 * cmp[cmp_bad])[order(-abs(gap_pp))]
@@ -64,7 +63,7 @@ panel <- rbindlist(lapply(inds, function(s) {
 }))
 panel[, ind := factor(ind, levels = inds)]
 setkey(panel, ind, t)
-panel[, `:=`(sig_lag = shift(sig), r_lag1 = shift(r)), by = ind]
+panel[, sig_lag := shift(sig), by = ind]                # vol at the end of t - 1
 # check value: vol is known only from jul 1927 and the first 12m return too
 stopifnot(min(panel[!is.na(sig), t]) == 13, min(panel[!is.na(r12), t]) == 12)
 
@@ -144,7 +143,8 @@ dif_c4 <- tn(lm(dnv ~ mkt + smb + hml + mom, fm))
 cat("  alpha diff C4:", round(1200 * dif_c4$est[1], 2), " t", round(dif_c4$t[1], 2), "\n")
 
 # how often tsh is long each industry
-lg <- sg[, .(share_long_tsh = mean(sgm > 0), share_long_12m = mean(sg12 > 0)), by = ind]
+lg <- sg[, .(share_long_tsh = mean(sgm > 0), share_long_12m = mean(sg12 > 0),
+             last_short_tsh = if (any(sgm < 0)) format(max(date[sgm < 0]), "%Y-%m") else "never"), by = ind]
 fwrite(lg, "output/long_share.csv")
 cat("TSH long share by industry: min", round(min(lg$share_long_tsh), 2), "mean", round(mean(lg$share_long_tsh), 2), "max", round(max(lg$share_long_tsh), 2), "\n")
 
@@ -163,10 +163,19 @@ net <- rbindlist(lapply(names(snames), function(k) {
 fwrite(net, "output/costs.csv")
 cat("\n== costs (", cost_bp, "bp one-way) ==\n"); print(net[, lapply(.SD, function(z) if (is.numeric(z)) round(z, 2) else z)])
 
+# cost grid, and the break-even one-way cost at which the net SR of TSMOM falls to that of TSH
+srn <- function(k, c) { tt <- turn[[k]]; tt[is.na(tt)] <- 0; y <- fm[[k]] - c / 1e4 * tt; sqrt(12) * mean(y) / sd(y) }
+cgrid <- c(0, 5, 10, 25, 50)
+cg <- cbind(data.table(strategy = snames, turnover = net$turnover), as.data.table(sapply(cgrid, function(c) sapply(names(snames), srn, c = c))))
+setnames(cg, c("strategy", "turnover", paste0("bp", cgrid)))
+fwrite(cg, "output/cost_grid.csv")
+be_f <- function(c) srn("tsmom", c) - srn("tsh", c)
+be <- if (be_f(0) > 0 && be_f(1000) < 0) uniroot(be_f, c(0, 1000))$root else NA
+cat("cost grid (SR net):\n"); print(cg[, lapply(.SD, function(z) if (is.numeric(z)) round(z, 2) else z)])
+cat("break-even one-way cost, TSMOM vs TSH:", round(be, 1), "bp\n")
+
 
 # ---- task 1: pooled regressions, h = 1 ... 60 ----
-pl <- panel[, .(ind, t, date, y = r / sig_lag)]
-pl[, `:=`(r_ = panel$r, s_ = panel$sig)]
 reg1 <- rbindlist(lapply(1:60, function(h) {
   d <- panel[, .(t, y = r / sig_lag, x = shift(r, h) / shift(sig, h + 1), sx = sign(shift(r, h))), by = ind][complete.cases(y, x)]
   m1 <- lm(y ~ x, d); m2 <- lm(y ~ sx, d)
@@ -178,11 +187,29 @@ cat("\n== task 1: t-stats by lag ==\n"); print(round(reg1[h %in% c(1, 3, 6, 9, 1
 cat("lags 1-12 with t > 1.96: ret", sum(reg1[h <= 12, t_ret] > 1.96), "sign", sum(reg1[h <= 12, t_sign] > 1.96),
     "; lags 13-60 with t < -1.96: ret", sum(reg1[h > 12, t_ret] < -1.96), "sign", sum(reg1[h > 12, t_sign] < -1.96), "\n")
 
+# joint tests by block of lags (60 single t-stats give about 3 false positives at 5%): all lags of a block in one
+# regression, t-stat of the sum of the slopes and wald p-value of all slopes = 0, clustered by month
+blk <- list("1-12" = 1:12, "13-24" = 13:24, "25-60" = 25:60)
+jl <- rbindlist(lapply(names(blk), function(b) {
+  hs <- blk[[b]]
+  d <- copy(panel[, .(ind, t, r, sig, sig_lag)])
+  for (h in hs) d[, paste0("x", h) := shift(r, h) / shift(sig, h + 1), by = ind]
+  d[, y := r / sig_lag]
+  d <- d[complete.cases(d[, c("y", paste0("x", hs)), with = FALSE])]
+  m <- lm(reformulate(paste0("x", hs), "y"), d)
+  V <- vcovCL(m, cluster = d$t)[-1, -1]; bb <- coef(m)[-1]
+  data.table(lags = b, nobs = nrow(d), sum_b = sum(bb), t_sum = sum(bb) / sqrt(sum(V)),
+             wald_p = 1 - pchisq(drop(bb %*% solve(V, bb)), length(hs)))
+}))
+fwrite(jl, "output/lag_blocks.csv")
+cat("\n== joint tests by lag block ==\n"); print(jl[, lapply(.SD, function(z) if (is.numeric(z)) round(z, 4) else z)])
+
 
 # ---- task 2: asset by asset ----
 reg2 <- rbindlist(lapply(inds, function(s) {
   d <- panel[ind == s & !is.na(r12) & !is.na(rnext)]     # t = 12 ... n - 1, longest sample
   m <- lm(rnext ~ r12, d); z <- tn(m)
+  z50 <- tn(lm(rnext ~ r12, d[IND.M$date[t + 1] >= as.Date("1950-01-01")]))   # same slope, returns from 1950
   # oos: expanding window, forecasts for month t + 1 >= jan 1950, info up to t only
   tt <- d$t[IND.M$date[d$t + 1] >= as.Date("1950-01-01")]
   e_reg <- e_mean <- cw <- numeric(length(tt))
@@ -197,7 +224,7 @@ reg2 <- rbindlist(lapply(inds, function(s) {
     cw[i] <- e_mean[i]^2 - (e_reg[i]^2 - (f0 - f1)^2)
   }
   cwm <- lm(cw ~ 1); cwt <- coeftest(cwm)[1, 3]
-  data.table(ind = s, slope = coef(m)[2], t_nw = z$t[2], r2 = 100 * summary(m)$r.squared,
+  data.table(ind = s, slope = coef(m)[2], t_nw = z$t[2], t_nw50 = z50$t[2], r2 = 100 * summary(m)$r.squared,
              r2_oos = 100 * (1 - sum(e_reg^2) / sum(e_mean^2)), cw_t = cwt, cw_p = 1 - pnorm(cwt), n_oos = length(tt))
 }))
 fwrite(reg2, "output/asset_by_asset.csv")
@@ -209,7 +236,8 @@ cat("OOS R2 > 0:", sum(reg2$r2_oos > 0), "; CW p < 0.10:", sum(reg2$cw_p < 0.10)
 
 
 # ---- task 3: fixed effects ----
-d3 <- panel[!is.na(sig) & !is.na(r12) & !is.na(rnext), .(ind, t, y = rnext / sig, x = r12 / sig)]
+# task text: predictor r_{t-12,t} / sigma_{t-1}, dependent r_{t+1} / sigma_t
+d3 <- panel[!is.na(sig_lag) & !is.na(r12) & !is.na(rnext), .(ind, t, y = rnext / sig, x = r12 / sig_lag)]
 m_p <- lm(y ~ x, d3)
 d3[, `:=`(yd = y - mean(y), xd = x - mean(x)), by = ind]
 m_f <- lm(yd ~ xd - 1, d3)
@@ -251,14 +279,14 @@ cat("annualised t-stats of the means: min", round(min(sr_ind$sr_full * sqrt(n / 
 
 # does the pooled evidence depend on the 1930s or on scaling? same regression from different start months, raw and scaled
 rob <- rbindlist(lapply(c("1927-07", "1940-01", "1950-01"), function(f0) {
-  d <- panel[!is.na(sig) & !is.na(r12) & !is.na(rnext) & format(date, "%Y-%m") >= f0]
+  d <- panel[!is.na(sig_lag) & !is.na(r12) & !is.na(rnext) & format(date, "%Y-%m") >= f0]
   one <- function(y, x, fe) {
     dd <- data.table(ind = d$ind, t = d$t, y = y, x = x)
     if (fe) dd[, `:=`(y = y - mean(y), x = x - mean(x)), by = ind]
     m <- if (fe) lm(y ~ x - 1, dd) else lm(y ~ x, dd)
     z <- coeftest(m, vcov. = vcovCL(m, cluster = dd$t)); z[nrow(z), c(1, 3)]
   }
-  a <- one(d$rnext / d$sig, d$r12 / d$sig, FALSE); b <- one(d$rnext / d$sig, d$r12 / d$sig, TRUE); c0 <- one(d$rnext, d$r12, FALSE)
+  a <- one(d$rnext / d$sig, d$r12 / d$sig_lag, FALSE); b <- one(d$rnext / d$sig, d$r12 / d$sig_lag, TRUE); c0 <- one(d$rnext, d$r12, FALSE)
   data.table(from = f0, slope_scaled = a[1], t_scaled = a[2], t_scaled_fe = b[2], slope_raw = c0[1], t_raw = c0[2])
 }))
 fwrite(rob, "output/pooled_robustness.csv")
@@ -325,6 +353,13 @@ fwrite(hlwz, "output/hlwz_check.csv"); cat("\n== HLWZ table 10 on industries (mo
 # do the 17 industries have the same mean? welch anova (HLWZ table 3 does this for 55 futures)
 av <- oneway.test(as.vector(rm) ~ factor(rep(inds, each = n)), var.equal = FALSE)
 cat("Welch ANOVA, equal means across industries: F =", round(av$statistic, 2), " p =", signif(av$p.value, 3), "\n")
+# welch treats the industries as independent samples, but they move together (avg corr 0.71), which makes mean
+# differences more precise; wald test on the 16 differences vs Food with a NW (12 lags) long-run covariance
+D <- rm[, -1] - rm[, 1]; mu_d <- colMeans(D); TT <- nrow(D)
+e <- sweep(D, 2, mu_d); S0 <- crossprod(e) / TT
+for (l in 1:12) { G <- crossprod(e[-(1:l), ], e[1:(TT - l), ]) / TT; S0 <- S0 + (1 - l / 13) * (G + t(G)) }
+wald <- TT * drop(mu_d %*% solve(S0, mu_d)); wald_p <- 1 - pchisq(wald, ncol(D))
+cat("Wald (NW, accounts for correlation), equal means: W =", round(wald, 2), " df =", ncol(D), " p =", signif(wald_p, 3), "\n")
 
 
 # ---- task 6: tsmom as diversifier for the stock market ----
@@ -339,7 +374,19 @@ mix <- rbindlist(lapply(names(per), function(p) {
 }))
 fwrite(mix, "output/diversifier.csv")
 cat("\n== diversifier ==\n"); print(mix[, lapply(.SD, function(z) if (is.numeric(z)) round(z, 2) else z)])
+# why futures should do better: single-industry TSMOM strategies, their average SR and average pairwise correlation;
+# an equal-weight portfolio of S strategies with equal vol has SR of about avg SR x sqrt(S / (1 + (S - 1) rho))
+si <- dcast(sg[, .(t, ind, ret = sg12 * 0.4 / sig * rnext)], t ~ ind, value.var = "ret")
+sm <- as.matrix(si[, -1])
+sr_si <- sqrt(12) * colMeans(sm) / apply(sm, 2, sd)
+cs_ <- cor(sm); rho_si <- mean(cs_[upper.tri(cs_)])
+sr_imp <- mean(sr_si) * sqrt(S / (1 + (S - 1) * rho_si)); sr_zero <- mean(sr_si) * sqrt(S)
+cat("single-industry TSMOM: avg SR", round(mean(sr_si), 2), " avg corr", round(rho_si, 2), " implied portfolio SR", round(sr_imp, 2),
+    " if uncorrelated", round(sr_zero, 2), "\n")
+fwrite(data.table(ind = inds, sr = sr_si), "output/single_tsmom.csv")
+
 # worst drawdown of tsmom and market
+stopifnot(min(fm$tsmom) > -1)                         # drawdown formula needs every monthly return above -100%
 dd <- function(x) { w <- cumprod(1 + x); min(w / cummax(w) - 1) }
 cat("max drawdown, tsmom:", round(dd(fm$tsmom), 3), " market:", round(dd(fm$mkt), 3), " tsh:", round(dd(fm$tsh), 3), " 1/N:", round(dd(fm$ew), 3), "\n")
 fwrite(data.table(strategy = c(snames, "Market"), maxdd = c(dd(fm$ew), dd(fm$tsmom), dd(fm$tsmom_nv), dd(fm$tsh), dd(fm$mkt))), "output/drawdowns.csv")
@@ -380,6 +427,7 @@ cat("\n== simulation,", nsim, "runs each; theoretical slope in (c) approx.", rou
 
 # ---- numbers used in the slide text ----
 fmt <- function(x, d = 2) formatC(x, format = "f", digits = d)
+pf  <- function(p) if (p < 0.001) "<0.001" else fmt(p, 3)
 nm <- c(
   nobsM = n, nobsS = nrow(fm), startS = format(min(fm$rdate), "%b %Y"), endS = format(max(fm$rdate), "%b %Y"),
   cmpMax = fmt(100 * max(abs(cmp)), 1), cmpShare = fmt(100 * mean(abs(cmp) > 0.005), 2),
@@ -390,7 +438,18 @@ nm <- c(
   oosPos = sum(reg2$r2_oos > 0), oosMean = fmt(mean(reg2$r2_oos), 2),
   tsmomSR = fmt(tab_s[strategy == "TSMOM", sr], 2), tshSR = fmt(tab_s[strategy == "TSH", sr], 2), ewSR = fmt(tab_s[strategy == "1/N", sr], 2),
   difT = fmt(dif$t, 2), difMean = fmt(dif$mean_ann, 2),
-  simTheo = fmt(th_slope, 4), avgCor = fmt(avg_cor, 2), avgCorB = fmt(avg_cor85, 2), rawSlope = fmt(zr[2, 1], 3), robTforty = fmt(rob[from == "1940-01", t_scaled], 1), robTfifty = fmt(rob[from == "1950-01", t_scaled], 1), robRfifty = fmt(rob[from == "1950-01", t_raw], 1), robFEfifty = fmt(rob[from == "1950-01", t_scaled_fe], 1), rawT = fmt(zr[2, 3], 2), anovaP = signif(av$p.value, 2)
+  simTheo = fmt(th_slope, 4), avgCor = fmt(avg_cor, 2), avgCorB = fmt(avg_cor85, 2), rawSlope = fmt(zr[2, 1], 3), robTforty = fmt(rob[from == "1940-01", t_scaled], 1), robTfifty = fmt(rob[from == "1950-01", t_scaled], 1), robRfifty = fmt(rob[from == "1950-01", t_raw], 1), robFEfifty = fmt(rob[from == "1950-01", t_scaled_fe], 1), rawT = fmt(zr[2, 3], 2), anovaP = signif(av$p.value, 2),
+  feSlopeP = fmt(tab3$slope[1], 4), feTP = fmt(tab3$t_cluster[1], 2), feSlopeF = fmt(tab3$slope[2], 4), feTF = fmt(tab3$t_cluster[2], 2),
+  feTPone = fmt(tab3$t_cluster[1], 1), feTFone = fmt(tab3$t_cluster[2], 1), feSlopeShort = fmt(tab3$slope[2], 3),
+  betweenShare = fmt(100 * dec$between_share_xy, 0),
+  waldW = fmt(wald, 1), waldP = pf(wald_p),
+  jlSumA = fmt(jl$sum_b[1], 3), jlTA = fmt(jl$t_sum[1], 2), jlPA = pf(jl$wald_p[1]),
+  jlSumB = fmt(jl$sum_b[2], 3), jlTB = fmt(jl$t_sum[2], 2), jlPB = pf(jl$wald_p[2]),
+  jlSumC = fmt(jl$sum_b[3], 3), jlTC = fmt(jl$t_sum[3], 2), jlPC = pf(jl$wald_p[3]),
+  costBE = if (is.na(be)) "none" else fmt(be, 0),
+  srSingle = fmt(mean(sr_si), 2), rhoSingle = fmt(rho_si, 2), srImplied = fmt(sr_imp, 2), srZero = fmt(sr_zero, 2),
+  carsTfifty = fmt(reg2[ind == "Cars", t_nw50], 2), durblTfifty = fmt(reg2[ind == "Durbl", t_nw50], 2),
+  slopeSigFifty = sum(abs(reg2$t_nw50) > 1.645)
 )
 writeLines(paste0("\\newcommand{\\n", names(nm), "}{", nm, "}"), "output/tables/numbers.tex")
 
@@ -410,7 +469,7 @@ tex(data.table(Strategy = tab_s$strategy, `Mean` = paste0(f2(tab_s$mean), st(tab
 tex(data.table(Strategy = legs$strategy, Leg = legs$leg, Mean = paste0(f2(legs$mean), st(legs$t_mean)), t = f2(legs$t_mean), Vol = f2(legs$vol, 1), SR = f2(legs$sr),
                `$\\alpha$ 4F` = paste0(f2(legs$alpha_c4), st(legs$t_c4)), `t ` = f2(legs$t_c4)), "tab_legs.tex")
 
-tex(data.table(Industry = reg2$ind, Slope = f2(reg2$slope, 3), `NW t` = paste0(f2(reg2$t_nw), st(reg2$t_nw)), `$R^2$ (\\%)` = f2(reg2$r2, 2),
+tex(data.table(Industry = reg2$ind, Slope = f2(reg2$slope, 3), `NW t` = paste0(f2(reg2$t_nw), st(reg2$t_nw)), `NW t from 1950` = paste0(f2(reg2$t_nw50), st(reg2$t_nw50)), `$R^2$ (\\%)` = f2(reg2$r2, 2),
                `$R^2_{OOS}$ (\\%)` = f2(reg2$r2_oos, 2), `CW p` = f2(reg2$cw_p, 3)), "tab_asset.tex")
 
 tex(data.table(Specification = tab3$spec, Slope = f2(tab3$slope, 3), `t (month-clustered)` = f2(tab3$t_cluster)), "tab_fe.tex")
@@ -419,14 +478,21 @@ tex(data.table(Period = sub$period, Months = sub$months, `1/N` = f2(sub$`1/N`), 
 
 tex(data.table(Period = mix$period, `SR market` = f2(mix$sr_mkt), `SR TSMOM` = f2(mix$sr_tsmom), Corr = f2(mix$corr), `SR 80/20` = f2(mix$sr_80_20), `SR 50/50` = f2(mix$sr_50_50)), "tab_mix.tex")
 
-tex(data.table(`Strategy` = net$strategy, `Turnover (x p.a.)` = f2(net$turnover, 1), `SR gross` = f2(net$sr_gross), `SR net` = f2(net$sr_net), `Mean net (\\% p.a.)` = f2(net$mean_net)), "tab_costs.tex")
+tex(data.table(`Strategy` = cg$strategy, `Turnover (x p.a.)` = f2(cg$turnover, 1), `SR gross` = f2(cg$bp0), `5 bp` = f2(cg$bp5), `10 bp` = f2(cg$bp10),
+               `25 bp` = f2(cg$bp25), `50 bp` = f2(cg$bp50)), "tab_costs.tex")
+
+tex(data.table(Industry = lg$ind, `TSH long (\\%)` = f2(100 * lg$share_long_tsh, 0), `TSH last short` = lg$last_short_tsh,
+               `TSMOM long (\\%)` = f2(100 * lg$share_long_12m, 0)), "tab_long.tex")
+
+tex(data.table(Lags = jl$lags, Obs = jl$nobs, `Sum of slopes` = f2(jl$sum_b, 3), `t (sum)` = paste0(f2(jl$t_sum), st(jl$t_sum)),
+               `Wald p (all = 0)` = sapply(jl$wald_p, pf)), "tab_lags.tex")
 
 tex(data.table(Scenario = sim$label, `Slope` = f2(sim$b_pool, 3), `Slope FE` = f2(sim$b_fe, 3), `Rej. (\\%)` = f2(100 * sim$rej_pool, 0),
                `Rej. FE (\\%)` = f2(100 * sim$rej_fe, 0), `TSMOM$-$TSH (\\% p.a.)` = f2(sim$tsmom_minus_tsh)), "tab_sim.tex")
 
 
 # ---- charts ----
-grid <- "#D9D9D9"; wublue <- "#0096D3"; navy <- "#002350"; red <- "#C8102E"; grey <- "#7F7F7F"; green <- "#2E8B57"
+grid <- "#D9D9D9"; wublue <- "#0096D3"; navy <- "#002350"; red <- "#C8102E"; grey <- "#7F7F7F"
 theme_set(theme_minimal(base_size = 11) +
   theme(panel.grid.minor = element_blank(), panel.grid.major = element_line(colour = grid, linewidth = 0.3),
         legend.position = "bottom", legend.title = element_blank(), plot.title = element_text(face = "bold", size = 11)))

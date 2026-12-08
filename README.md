@@ -19,7 +19,9 @@ cd slides && pdflatex slides.tex && pdflatex slides.tex   # the deck -> slides/s
 |---|---|
 | `main.R` | the whole analysis: data check, EWMA volatility, strategies 1-4, tasks 1-6, check values from the papers, simulation check, tables, charts |
 | `2026wt_2C.RData` | instructor data (Ken French, CRSP 202609): `IND.M`, `IND.D`, `FF.M`, `FF.D`. Do not rename. |
-| `slides/slides.tex`, `slides/slides.pdf` | the presentation (WU layout), backup slides A1-A6 |
+| `slides/slides.tex`, `slides/slides.pdf` | the presentation (WU layout), backup slides A1-A8 |
+| `2C_time_series_momentum.pdf` | the task description |
+| `Update.md` | what changed on 8 Dec 2026 and why (read this first) |
 | `slides/wu_logo.png`, `slides/wu_accreditation.png` | logos the WU layout needs to compile |
 
 ## Submission (upload Dec 10)
