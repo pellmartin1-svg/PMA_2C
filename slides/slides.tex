@@ -286,16 +286,22 @@
   \vspace{2mm}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \centering\includegraphics[height=3.5cm]{data_ts.pdf}
+      \centering\includegraphics[height=3.0cm]{data_ts.pdf}
       \src{Equal-weighted average of the 17 industries, \% per month.}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \centering\includegraphics[height=3.5cm]{data_hist.pdf}
-      \src{All industries and months, truncated at $-30$ and $+40$.}
+      \centering\includegraphics[height=3.0cm]{data_hist.pdf}
+      \src{All industries and months, truncated at $-30$ and $+40$. Outliers: 1929--33.}
     \end{column}
   \end{columns}
-  \banner[warning]{Outliers: Apr 1933 Steel +84\%, Cars +80\%. Since 1940 the worst months are near $-33\%$.}
-  \src{Ken French data library, CRSP 202609. Correlation \navgCorB{} since 1985. Statistics by industry in A9.}
+  \begin{tcolorbox}[enhanced, colback=wulight, colframe=wulight, arc=0pt, boxrule=0pt, left=4pt, right=4pt, top=3pt, bottom=3pt, before skip=2pt, after skip=0pt]
+    \scriptsize\setlength{\tabcolsep}{3pt}%
+    \begin{tabularx}{\linewidth}{@{}l*{6}{>{\centering\arraybackslash}X}@{}}
+      & \color{ink2}Mean (\% p.a.) & \color{ink2}Volatility (\% p.a.) & \color{ink2}Sharpe ratio & \color{ink2}Worst month & \color{ink2}Best month & \color{ink2}Skewness \\
+      \textbf{\color{wunavy}17 industries} & \textbf{7.1 -- 11.2} & \textbf{16.5 -- 30.0} & \textbf{0.27 -- 0.55} & \textbf{$-40.3\%$} & \textbf{+83.8\%} & \textbf{$-0.22$ -- 1.19} \\
+    \end{tabularx}
+  \end{tcolorbox}
+  \src{Ranges across industries, monthly excess returns; worst Finance Sep 1931, best Steel Apr 1933. Ken French, CRSP 202609. By industry: A9.}
 \end{frame}
 
 \begin{frame}{Method: signals at the end of month $t$, returns in $t+1$}
@@ -339,7 +345,7 @@
   \begin{columns}[T]
     \begin{column}{0.55\textwidth}
       \centering\includegraphics[height=5.3cm]{t_by_lag.pdf}
-      \src{Pooled regressions, Aug 1927 -- Sep 2026, t clustered by month. Dashed: $\pm1.96$. Singly, only lags 1 and 5 are significant; blocks in A8.}
+      \src{Pooled regressions, Aug 1927 -- Sep 2026, t clustered by month. Dashed: $\pm1.96$. Singly, only lags 1 and 5 are significant (scaled); the sign regression is significant at lags 1, 5, 24 (+) and 22 ($-$). Blocks: A8.}
     \end{column}
     \begin{column}{0.42\textwidth}
       \card{arrowup}{Continuation, year 1}{Lags 1--12 jointly: $t=\njlTA$, Wald $p=\njlPA$.}
@@ -404,7 +410,7 @@
     \end{column}
     \begin{column}{0.45\textwidth}
       \stat[wublue]{$\ndifMean\%$ a year}{TSMOM$^{u}$ $-$ TSH, $t=\ndifT$: not significant, and in TSH's favour}
-      \card{arrowup}{The profit is the long leg}{Long leg +6.8\% a year ($t=5.3$), short leg $-1.8\%$ ($t=-1.4$).}
+      \card{arrowup}{The profit is the long leg}{Long legs: TSMOM$^{u}$ +6.8\%, TSH +8.1\% a year. Short legs: $-1.8\%$, $-0.5\%$, both insignificant (A2).}
       \card{history}{TSH is 1/N since 1938}{Long 98\% of months. Means were negative only after the 1929--32 crash (A7).}
       \card{tachometer}{Scaling levers up}{Sharpe ratio 0.31 $\to$ 0.50, mean 5.0\% $\to$ 16.8\% a year.}
     \end{column}
@@ -476,9 +482,10 @@
     & \textbf{Papers (futures)} & \textbf{Ours (17 industries)} \\
     \midrule
     Pooled slope, 12-month return, no scaling & MOP Tab.\ 6: 0.019, $t=3.57$ & \nrawSlope, $t=\nrawT$ \\
+    Pooled t at $h=12$, scaled lagged return & about 4 (HLWZ Fig.\ 3) & \npooledTx \\
     Pooled t, scaled 12-month return & 4.34 (HLWZ Tab.\ 4); 1.68 unscaled & \nfeTP; \nrawT{} unscaled \\
     Asset by asset, significant slopes & 8 of 55 at 10\% & 3 of 17 at 10\%, 2 at 5\% \\
-    $R^2_{OOS}$ negative; mean & 45 of 55; $-0.67\%$ & 14 of 17; $\noosMean\%$ \\
+    $R^2_{OOS}$ negative; mean; significant & 45 of 55; $-0.67\%$; 3 & 14 of 17; $\noosMean\%$; 1 (10\%) \\
     Sharpe ratios across assets; equal means & $-0.22$ to $0.89$; rejected & \nsrMin{} to \nsrMax; not rejected \\
     TSM; TSH; TSM $-$ TSH, \%/month 1986--2015 & 0.39; 0.25; +0.14 ($p=0.19$) & 0.40; 0.68; $-0.28$ ($p=0.30$) \\
     TSMOM Sharpe ratio, 1985--2009 & above 1 (MOP) & 0.40 \\
