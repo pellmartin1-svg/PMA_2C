@@ -70,6 +70,7 @@ stopifnot(min(panel[!is.na(sig), t]) == 13, min(panel[!is.na(r12), t]) == 12)
 nw  <- function(m, lag = 12) NeweyWest(m, lag = lag, prewhite = FALSE)   # NW with 12 lags throughout
 tn  <- function(m, lag = 12) { z <- coeftest(m, vcov. = nw(m, lag)); list(est = z[, 1], t = z[, 3]) }
 skw <- function(x) mean((x - mean(x))^3) / sd(x)^3
+dd  <- function(x) { w <- cumprod(1 + x); min(w / cummax(w) - 1) }   # max drawdown of the compounded index
 
 
 # ---- data check: summary, plots ----
@@ -147,6 +148,27 @@ lg <- sg[, .(share_long_tsh = mean(sgm > 0), share_long_12m = mean(sg12 > 0),
              last_short_tsh = if (any(sgm < 0)) format(max(date[sgm < 0]), "%Y-%m") else "never"), by = ind]
 fwrite(lg, "output/long_share.csv")
 cat("TSH long share by industry: min", round(min(lg$share_long_tsh), 2), "mean", round(mean(lg$share_long_tsh), 2), "max", round(max(lg$share_long_tsh), 2), "\n")
+
+# beyond the task: the 40%/sigma scaling of strategy 2 without the 12m signal (tsh and 1/N scaled the same way)
+# if these match strategy 2, the gain of 2 over 3 is the scaling, not the signal
+vs <- sg[, .(tsh_sc = sum(sgm * 0.4 / sig / S * rnext), ew_sc = sum(0.4 / sig / S * rnext)), by = t]
+fm <- merge(fm, vs, by = "t")
+vnames <- c(tsmom_nv = "TSMOM no vol scaling", tsmom = "TSMOM", tsh_sc = "TSH, vol-scaled", ew_sc = "1/N, vol-scaled")
+tab_v <- rbindlist(lapply(names(vnames), function(k) cbind(strategy = vnames[k], perf(k), maxdd = 100 * dd(fm[[k]]))))
+d_v <- tn(lm(I(tsmom - tsh_sc) ~ 1, fm))
+tab_v[, `:=`(diff_tsmom = c(NA, NA, 1200 * mean(fm$tsmom - fm$tsh_sc), 1200 * mean(fm$tsmom - fm$ew_sc)),
+             t_diff = c(NA, NA, d_v$t[1], tn(lm(I(tsmom - ew_sc) ~ 1, fm))$t[1]))]
+fwrite(tab_v, "output/vol_scaling.csv")
+cat("\n== vol scaling without the signal ==\n"); print(tab_v[, .(strategy, mean = round(mean, 2), t_mean = round(t_mean, 2), vol = round(vol, 1), sr = round(sr, 2),
+                                                                  maxdd = round(maxdd, 0), alpha_c4 = round(alpha_c4, 2), diff_tsmom = round(diff_tsmom, 2), t_diff = round(t_diff, 2))])
+
+# HLWZ eq. (16): with no predictability, Pr(r_{t-12,t} > 0) = Phi(sqrt(12) mu / sigma), so TSMOM is long high-SR industries
+pl <- data.table(ind = inds, sr_m = colMeans(rm) / apply(rm, 2, sd))
+pl[, p_iid := pnorm(sqrt(12) * sr_m)]
+pl <- merge(pl, lg[, .(ind, share_long_12m)], by = "ind")[order(-p_iid)]
+fwrite(pl, "output/prob_long.csv")
+cat("eq. (16): predicted long share", round(100 * mean(pl$p_iid), 1), "% vs actual", round(100 * mean(pl$share_long_12m), 1),
+    "%, corr across industries", round(cor(pl$p_iid, pl$share_long_12m), 2), "\n")
 
 # transaction costs: same one-way cost for every strategy, applied to the weight change
 cost_bp <- 10
@@ -305,6 +327,15 @@ q[, qtr := paste0(format(rdate, "%Y"), "-Q", (as.integer(format(rdate, "%m")) - 
 qq <- q[, .(tsmom = prod(1 + tsmom) - 1, mkt = prod(1 + mkt) - 1, nm = .N), by = qtr][nm == 3]
 mq <- lm(tsmom ~ mkt + I(mkt^2), qq); zq <- tn(mq, lag = 2)
 cat("\n== task 5: quadratic fit, quarterly ==\n"); print(round(cbind(est = zq$est, t = zq$t), 3))
+# curvature by sub-period, and without 1932-33 (two quarters with market +78% and +91% carry most of the fit)
+qq[, yr := as.integer(substr(qtr, 1, 4))]
+qsub <- list("full sample" = qq$yr > 0, "1927-1945" = qq$yr <= 1945, "1946-2026" = qq$yr >= 1946, "1985-2009 (MOP)" = qq$yr >= 1985 & qq$yr <= 2009,
+             "2010-2026" = qq$yr >= 2010, "full, without 1932-33" = !qq$yr %in% 1932:1933)
+smile_sub <- rbindlist(lapply(names(qsub), function(p) {
+  z <- tn(lm(tsmom ~ mkt + I(mkt^2), qq[qsub[[p]]]), lag = 2)
+  data.table(period = p, n = sum(qsub[[p]]), b_mkt = z$est[2], t_mkt = z$t[2], c_sq = z$est[3], t_sq = z$t[3])
+}))
+fwrite(smile_sub, "output/smile_subsamples.csv"); print(smile_sub[, lapply(.SD, function(z) if (is.numeric(z)) round(z, 2) else z)])
 lo <- quantile(qq$mkt, .1); hi <- quantile(qq$mkt, .9)
 ext <- data.table(group = c("worst 10% market quarters", "middle", "best 10% market quarters"),
                   tsmom = 100 * c(mean(qq[mkt <= lo, tsmom]), mean(qq[mkt > lo & mkt < hi, tsmom]), mean(qq[mkt >= hi, tsmom])),
@@ -392,7 +423,6 @@ fwrite(data.table(ind = inds, sr = sr_si), "output/single_tsmom.csv")
 
 # worst drawdown of tsmom and market
 stopifnot(min(fm$tsmom) > -1)                         # drawdown formula needs every monthly return above -100%
-dd <- function(x) { w <- cumprod(1 + x); min(w / cummax(w) - 1) }
 cat("max drawdown, tsmom:", round(dd(fm$tsmom), 3), " market:", round(dd(fm$mkt), 3), " tsh:", round(dd(fm$tsh), 3), " 1/N:", round(dd(fm$ew), 3), "\n")
 fwrite(data.table(strategy = c(snames, "Market"), maxdd = c(dd(fm$ew), dd(fm$tsmom), dd(fm$tsmom_nv), dd(fm$tsh), dd(fm$mkt))), "output/drawdowns.csv")
 
@@ -458,7 +488,13 @@ nm <- c(
   slopePos = sum(reg2$slope > 0), slopeSigFiveSc = sum(abs(reg2$t_nw_sc) > 1.96), slopePosSc = sum(reg2$slope_sc > 0),
   tMeanRaw = fmt(mean(reg2$t_nw), 1), tMeanSc = fmt(mean(reg2$t_nw_sc), 1),
   rsqMin = fmt(min(reg2$r2), 1), rsqMax = fmt(max(reg2$r2), 1), tIndep = fmt(sum(reg2$t_nw_sc) / sqrt(nrow(reg2)), 0),
-  carsOos = fmt(reg2[ind == "Cars", r2_oos], 2), carsCwp = fmt(reg2[ind == "Cars", cw_p], 3)
+  carsOos = fmt(reg2[ind == "Cars", r2_oos], 2), carsCwp = fmt(reg2[ind == "Cars", cw_p], 3),
+  nvSR = fmt(tab_v[strategy == "TSMOM no vol scaling", sr], 2), tshScSR = fmt(tab_v[strategy == "TSH, vol-scaled", sr], 2), ewScSR = fmt(tab_v[strategy == "1/N, vol-scaled", sr], 2),
+  tshScDiff = fmt(tab_v[strategy == "TSH, vol-scaled", diff_tsmom], 1), tshScT = fmt(tab_v[strategy == "TSH, vol-scaled", t_diff], 2),
+  probIid = fmt(100 * mean(pl$p_iid), 0), probAct = fmt(100 * mean(pl$share_long_12m), 0), probCor = fmt(cor(pl$p_iid, pl$share_long_12m), 2),
+  smileC = fmt(unname(zq$est[3]), 2), smileT = fmt(unname(zq$t[3]), 1),
+  smileNoDep = fmt(smile_sub[period == "full, without 1932-33", c_sq], 2), smileNoDepT = fmt(smile_sub[period == "full, without 1932-33", t_sq], 1),
+  smileMop = fmt(smile_sub[period == "1985-2009 (MOP)", c_sq], 2), smileMopT = fmt(smile_sub[period == "1985-2009 (MOP)", t_sq], 1)
 )
 writeLines(paste0("\\newcommand{\\n", names(nm), "}{", nm, "}"), "output/tables/numbers.tex")
 
@@ -492,6 +528,16 @@ tex(data.table(`Strategy` = cg$strategy, `Turnover (x p.a.)` = f2(cg$turnover, 1
 
 tex(data.table(Industry = lg$ind, `TSH long (\\%)` = f2(100 * lg$share_long_tsh, 0), `TSH last short` = lg$last_short_tsh,
                `TSMOM long (\\%)` = f2(100 * lg$share_long_12m, 0)), "tab_long.tex")
+
+tex(data.table(Strategy = tab_v$strategy, Signal = c("12m sign", "12m sign", "sign of mean", "none (long)"), Scaling = c("none", "$40\\%/\\sigma$", "$40\\%/\\sigma$", "$40\\%/\\sigma$"),
+               Mean = paste0(f2(tab_v$mean), st(tab_v$t_mean)), Vol = f2(tab_v$vol, 1), SR = f2(tab_v$sr), `Max DD` = f2(tab_v$maxdd, 0),
+               `$\\alpha$ 4F` = paste0(f2(tab_v$alpha_c4), st(tab_v$t_c4)), `TSMOM $-$ it` = ifelse(is.na(tab_v$diff_tsmom), "", paste0(f2(tab_v$diff_tsmom), st(tab_v$t_diff))),
+               `t ` = ifelse(is.na(tab_v$t_diff), "", f2(tab_v$t_diff))), "tab_volscale.tex", al = c("l", "l", "l", rep("r", 7)))
+
+tex(data.table(Industry = pl$ind, `SR (p.a.)` = f2(sqrt(12) * pl$sr_m), `Predicted long (\\%)` = f2(100 * pl$p_iid, 0), `Actual long (\\%)` = f2(100 * pl$share_long_12m, 0)), "tab_problong.tex")
+
+tex(data.table(Period = smile_sub$period, Quarters = smile_sub$n, `Market` = paste0(f2(smile_sub$b_mkt), st(smile_sub$t_mkt)), `t` = f2(smile_sub$t_mkt),
+               `Market$^2$` = paste0(f2(smile_sub$c_sq), st(smile_sub$t_sq)), `t ` = f2(smile_sub$t_sq)), "tab_smile_sub.tex")
 
 tex(data.table(Lags = jl$lags, Obs = jl$nobs, `Sum of slopes` = f2(jl$sum_b, 3), `t (sum)` = paste0(f2(jl$t_sum), st(jl$t_sum)),
                `Wald p (all = 0)` = sapply(jl$wald_p, pf)), "tab_lags.tex")

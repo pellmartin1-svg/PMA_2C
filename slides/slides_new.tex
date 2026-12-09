@@ -192,7 +192,7 @@
   \agitem{6}{Our numbers against the papers; interpretation; futures}{Task 6}
   \agitem{7}{Investor implication, limitations, simulated-data check}{Task 6}
   \agitem{8}{Summary}{All}
-  \agitem{A}{Backup: full tables (A1--A10)}{Appendix}
+  \agitem{A}{Backup: full tables (A1--A13)}{Appendix}
 \end{frame}
 
 % =====================================================================
@@ -432,7 +432,7 @@
       \stat[wublue]{$\ndifMean\%$ a year}{TSMOM$^{u}$ $-$ TSH, $t=\ndifT$: not significant, and in TSH's favour}
       \card{arrowup}{The profit is the long leg}{Long legs: TSMOM$^{u}$ +6.8\%, TSH +8.1\% a year. Short legs: $-1.8\%$, $-0.5\%$, both insignificant (A2).}
       \card{history}{TSH is 1/N since 1938}{Long 98\% of months. Means were negative only after the 1929--32 crash (A7).}
-      \card{tachometer}{Scaling levers up}{Sharpe ratio 0.31 $\to$ 0.50, mean 5.0\% $\to$ 16.8\% a year.}
+      \card{tachometer}{Scaling, not the signal}{Sharpe ratio \nnvSR{} $\to$ \ntsmomSR. Scaled the same way, TSH and 1/N reach \ntshScSR{} too (A11).}
     \end{column}
   \end{columns}
 \end{frame}
@@ -458,11 +458,11 @@
   \begin{columns}[T]
     \begin{column}{0.52\textwidth}
       \centering\includegraphics[height=5.3cm]{smile.pdf}
-      \src{Quarterly TSMOM return against the market excess return, 1927--2026, quadratic fit (95\% band).}
+      \src{Quarterly TSMOM return against the market excess return, 1927--2026, quadratic fit (95\% band), NW t (2 lags). Without 1932--33 the curvature is $+\nsmileNoDep$ ($t=\nsmileNoDepT$); by period: A13.}
     \end{column}
     \begin{column}{0.45\textwidth}
       \begin{columns}[T]
-        \begin{column}{0.49\linewidth}\stat[wublue]{$-$0.44}{curvature ($t=-1.4$); MOP: positive}\end{column}
+        \begin{column}{0.49\linewidth}\stat[wublue]{$\nsmileC$}{curvature ($t=\nsmileT$); MOP: $+1.99$ ($t=3.88$)}\end{column}
         \begin{column}{0.49\linewidth}\stat{+2.9\%}{in the worst 10\% of quarters (market $-17\%$)}\end{column}
       \end{columns}
       \card{umbrella}{Why trends can pay in crises}{A long crash builds a trend, so the rule is short into the next leg: 1931 +55\% (market $-44\%$), 2008 +26\% ($-38\%$).}
@@ -509,7 +509,7 @@
     Sharpe ratios across assets; equal means & $-0.22$ to $0.89$; rejected & \nsrMin{} to \nsrMax; not rejected \\
     TSM; TSH; TSM $-$ TSH, \%/month 1986--2015 & 0.39; 0.25; +0.14 ($p=0.19$) & 0.40; 0.68; $-0.28$ ($p=0.30$) \\
     TSMOM Sharpe ratio, 1985--2009 & above 1 (MOP) & 0.40 \\
-    Quadratic term, quarterly & positive (smile) & $-0.44$ ($t=-1.4$) \\
+    Quadratic term, quarterly & 1.99 ($t=3.88$, MOP Tab.\ 3) & $\nsmileC$ ($t=\nsmileT$); 1985--2009: \nsmileMop, n.s. \\
     \bottomrule
   \end{tabularx}
   \normalsize
@@ -520,7 +520,7 @@
     \begin{column}{0.24\textwidth}\card{calendar}{Sample}{1927--2026 vs 1985--2015; 1930s trends}\end{column}
     \begin{column}{0.24\textwidth}\card{exchange}{Returns}{Cash value-weighted vs collateralised futures}\end{column}
   \end{columns}
-  \src{MOP (2012) Table 6 (SSRN version); HLWZ (2020) Tables 1--4, 6, 10. Ours: main.R, output/hlwz\_check.csv. The matching 0.40 vs 0.39 is a coincidence of levels, not a replication.}
+  \src{MOP (2012) Tables 3 and 6 (SSRN version); HLWZ (2020) Tables 1--4, 6, 10. Ours: main.R, output/hlwz\_check.csv. The matching 0.40 vs 0.39 is a coincidence of levels, not a replication.}
 \end{frame}
 
 \begin{frame}{Predictability has the right shape, but is too small}
@@ -534,7 +534,7 @@
       \card{arrowdown}{Over-reaction}{Overconfidence and trend chasing push prices too far. Lags 13--24: $t=\njlTB$.}
     \end{column}
     \begin{column}{0.32\textwidth}
-      \card{scale}{HLWZ: noisy means}{The 12-month return is a noisy estimate of the mean. Similar means: little to select.}
+      \card{scale}{HLWZ: noisy means}{The 12-month sign tracks the mean. No predictability implies long \nprobIid\% of months; actual: \nprobAct\% (A12).}
     \end{column}
   \end{columns}
   \vspace{2mm}
@@ -754,6 +754,40 @@
 
 \begin{frame}{A10  Sharpe ratios of the four strategies by period}
   \tabsrc[0.7\linewidth]{tab_sub.tex}{Annualised Sharpe ratios of monthly excess returns. Paper sample: 1985--2009.}
+\end{frame}
+
+\begin{frame}{A11  Volatility scaling without the 12-month signal}
+  \framesubtitle{Beyond the task: strategies 1 and 4 scaled like strategy 2.}
+  \tabsrc{tab_volscale.tex}{Aug 1927 -- Sep 2026, annualised, in \%. Scaled versions use the weights of strategy 2, $\mathrm{signal}\times0.4/\sigma_t/S_t$. Max DD: maximum drawdown of the compounded excess return. TSMOM $-$ it: mean difference, Newey--West t (12 lags). $^{*}$, $^{**}$, $^{***}$: 10, 5, 1\% level.}
+  \vspace{1mm}
+  \small Strategy 2 beats strategy 3 because of the scaling. With the same scaling, the sign of the historical mean (TSH) and no signal at all (1/N) earn the same Sharpe ratio as the 12-month sign; TSMOM $-$ scaled TSH is $\ntshScDiff\%$ a year ($t=\ntshScT$). In industries the 12-month signal adds nothing once returns are scaled.
+\end{frame}
+
+\begin{frame}{A12  How often TSMOM should be long (HLWZ Eq.\ 16)}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \tabsrc[0.8\linewidth]{tab_problong.tex}{Predicted: $\Phi(\sqrt{12}\,\mu/\sigma)$ with each industry's monthly mean and volatility, Jul 1926 -- Sep 2026. Actual: share of signal months with $r_{t-12,t}>0$.}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \small
+      If returns were i.i.d.\ with mean $\mu$ and volatility $\sigma$, the 12-month return would be positive with probability $\Phi(\sqrt{12}\,\mu/\sigma)$ (HLWZ Eq.\ 16). TSMOM then goes long the industries with high Sharpe ratios without any predictability.
+
+      \medskip
+      Predicted on average: \nprobIid\%. Actual: \nprobAct\%. Correlation across industries: \nprobCor. The long/short pattern of TSMOM is what mean returns alone would produce.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{A13  The quadratic fit by period}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \tabsrc{tab_smile_sub.tex}{Quarterly TSMOM return on the market excess return and its square, complete quarters, Newey--West t (2 lags). MOP Table 3: $+1.99$ ($t=3.88$), diversified futures, 1985--2009.}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \small
+      The negative full-sample curvature rests on 1932--33: two quarters with market returns of +78\% and +91\%, in which TSMOM earned $-52\%$ and +4\%. Without them the coefficient turns positive but insignificant. The only significant period, 2010--2026, has a negative sign. No period comes close to MOP's smile.
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \end{document}

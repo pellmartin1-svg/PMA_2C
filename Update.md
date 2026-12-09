@@ -129,3 +129,59 @@ Rerunning `main.R` is not needed: no code or results changed. Only `slides.tex` 
 - **Slide 19:** the −1/T bias of the fixed-effects slope is now cited to Hjalmarsson (2010), the source HLWZ use.
 
 **Section 7 is closed.** There are no open items.
+
+## 9. Third update, 9 Dec: code checks, standard errors, and three additions
+
+Branch `extras-vol-scaling`. `main.R` runs end to end (about 40 s). The deck `slides/slides_new.pdf` compiles with no new layout warnings.
+
+**Nothing that was already there changed.** Every CSV and table from before is byte-identical. Only `numbers.tex` changed, and only because 14 new macros were added.
+
+### 9.1 Matus's code check (`code check Matus/`) against `main.R`
+Tasks 1, 2 and 4, the strategy table and the Sharpe ratios by period match. Four points to fix in his script:
+- **Task 3 predictor:** it divides by σ(t). The task says σ(t−1). This is the same fix we made on 8 Dec.
+- **Burn-in:** the first year of σ is not set to NA. The task says that year is burn-in only.
+- **Task 5 market return:** `FF.M$Mkt.RF - FF.M$RF` subtracts RF twice, because `Mkt.RF` is already an excess return.
+- **Standard errors:**
+  - Task 5 uses plain OLS standard errors.
+  - The mean t-stats in the performance table are plain t-stats.
+  - His alphas use Newey–West with 6 lags.
+
+### 9.2 Decisions on standard errors
+- **Task 5 keeps Newey–West.** With plain OLS the market² term is "significant" (t = −2.3). With Newey–West it is not (t = −1.4). The coefficient is the same, −0.44.
+  - OLS assumes every quarter is equally noisy. The fit depends on two Depression quarters: 1933-Q2 (market +91%, leverage 0.60) and 1932-Q3 (+78%).
+  - The task gives no rule for task 5. Newey–West is the same choice we make everywhere else.
+- **Lag lengths are not optimised; they are fixed:** 12 for monthly data, 2 for quarterly. Against the rule of thumb (6 lags) and the Newey–West (1994) automatic lag:
+  - Tasks 4 and 5 and the performance table do not change.
+  - The task 2 count of industries significant at 5% moves between 1 and 3, because Clths, Durbl and Cars sit near 1.96.
+  - 12 lags is the natural minimum for a 12-month return, because consecutive months share 11 months of data.
+
+### 9.3 Another group's code, same task, same data
+Every number that matters matches ours, including the task 3 t-stats (3.091 and 3.007). Their Newey–West lags differ (6 and 4). They had three diagnostics we lacked. We added them below, computed in our own code.
+
+### 9.4 Additions (beyond the task; the four task strategies are unchanged)
+- **Vol scaling without the signal (new A11, slide 11 card):** TSH and 1/N scaled by 40%/σ like strategy 2.
+  - Sharpe ratio **0.51** for both, against 0.50 for TSMOM.
+  - TSMOM − scaled TSH = −4.2% a year (t = −1.02).
+  - So strategy 2 beats strategy 3 because of the scaling, not the 12-month signal. Output: `output/vol_scaling.csv`.
+- **HLWZ Eq. (16) (new A12, slide 16 card):** with no predictability, Pr(r(t−12,t) > 0) = Φ(√12 μ/σ). Checked in the JFE PDF.
+  - Predicted long share **65%**, actual **66%**, correlation across industries **0.84**.
+  - TSMOM's long/short pattern is what mean returns alone produce. Output: `output/prob_long.csv`.
+- **Quadratic fit by period (new A13, slide 13 note, slide 15 row):**
+  - MOP Table 3, Panel C: +1.99 (t = 3.88). Checked in the SSRN PDF.
+  - Ours: −0.44 (t = −1.4) on the full sample, +0.58 (t = 0.2) in 1985–2009, +0.74 (t = 0.5) without 1932–33.
+  - The only significant period is 2010–2026, with a negative sign: −2.78 (t = −1.99).
+  - So "No smile in industries" stands, and the negative full-sample sign is a 1932–33 effect. Output: `output/smile_subsamples.csv`.
+
+### 9.5 Deck changes (`slides_new.tex`)
+- **Agenda:** backup is now A1–A13.
+- **Slide 11 (task 4):** the card "Scaling levers up" becomes "Scaling, not the signal". It shows Sharpe 0.31 → 0.50, with scaled TSH and 1/N also at 0.51.
+- **Slide 13 (task 5):**
+  - The curvature tile now shows MOP's +1.99 (t = 3.88).
+  - The source note states NW with 2 lags and the result without 1932–33.
+- **Slide 15 (papers vs ours):** the quadratic row now has MOP's number and our 1985–2009 value. The source note cites MOP Table 3.
+- **Slide 16 (task 6):** the HLWZ card now carries the Eq. (16) numbers (65% vs 66%).
+- **New backup slides A11, A12, A13.**
+
+`main.R`: the max-drawdown helper `dd()` moved up next to the other helpers, because the new task 4 block uses it.
+
+**Not done:** the old deck `slides.tex` / `slides.pdf` is unchanged.
