@@ -356,22 +356,42 @@
   \end{columns}
 \end{frame}
 
-\begin{frame}{Asset by asset, few industries predict}
-  \framesubtitle{None beats the historical mean out of sample at 5\%; pooling adds up weak slopes.}
+\begin{frame}{Asset by asset: in sample, 2 of 17 industries predict}
+  \framesubtitle{Volatility scaling lifts this to \nslopeSigFiveSc{} of 17 and drives the large pooled $t$.}
+  \ttag{Task 2}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \centering\includegraphics[height=5.3cm]{asset_t_scaled.pdf}
+      \src{Newey--West $t$ (12 lags) of the 12m slope, one regression per industry, Jul 1927 -- Sep 2026. Dashed: $\pm1.96$. Slopes, $R^2$: A1.}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{columns}[T]
+        \begin{column}{0.32\linewidth}\stat{\nslopeSigFive\,/\,17}{unscaled slopes significant at 5\%}\end{column}
+        \begin{column}{0.32\linewidth}\stat[wublue]{\nslopeSigFiveSc\,/\,17}{vol-scaled slopes significant at 5\%}\end{column}
+        \begin{column}{0.32\linewidth}\stat{\nrsqMax\%}{highest $R^2$, unscaled slopes}\end{column}
+      \end{columns}
+      \card{industry}{The regression as set in the task}{\nslopePos{} of 17 slopes are positive, but only Durables and Cars pass 1.96 ($t\approx2.2$); Clths is just below (1.955). $R^2$ is tiny.}
+      \card{question}{Then why is the pooled $t$ large?}{Mostly the scaling. Unscaled, pooled $t$ is \nrawT, like the industry average (\ntMeanRaw). Scaled, that average is \ntMeanSc. Pooling adds some (\nfeTPone), far below the \ntIndep{} that independent industries would give: they move together ($\rho=\navgCor$).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Out of sample, only Cars beats the historical mean}
+  \framesubtitle{No industry beats it at 5\%, Cars only at 10\%.}
   \ttag{Task 2}
   \begin{columns}[T]
     \begin{column}{0.55\textwidth}
       \centering\includegraphics[height=5.3cm]{oos_r2.pdf}
-      \src{$R^2_{OOS}$ against the expanding historical mean, forecasts from Jan 1950. Blue: Clark--West $p<0.10$. Slopes, $R^2$: A1.}
+      \src{$R^2_{OOS}$ of the 12m slope against the expanding historical mean, forecasts from Jan 1950. Blue: Clark--West $p<0.10$. All industries: A1.}
     \end{column}
     \begin{column}{0.42\textwidth}
       \begin{columns}[T]
-        \begin{column}{0.32\linewidth}\stat{\nslopeSigFive\,/\,17}{significant at 5\%}\end{column}
         \begin{column}{0.32\linewidth}\stat{14\,/\,17}{negative $R^2_{OOS}$}\end{column}
-        \begin{column}{0.32\linewidth}\stat[wublue]{\ncwSig\,/\,17}{beats the mean}\end{column}
+        \begin{column}{0.32\linewidth}\stat[wublue]{\ncwSig\,/\,17}{beats the mean at 10\% (Clark--West)}\end{column}
+        \begin{column}{0.32\linewidth}\stat{$\noosMean$}{average $R^2_{OOS}$, \%}\end{column}
       \end{columns}
-      \card{industry}{Durable goods lead}{Durables and Cars, the most cyclical. From 1950 only Cars holds ($t=\ncarsTfifty$); it also beats the mean OOS (10\%).}
-      \card{question}{Then why is the pooled t large?}{17 series share one slope: far more observations, and 15 of 17 slopes are positive.}
+      \card{industry}{Only Cars holds up}{Cars: $R^2_{OOS}=\ncarsOos$\%, Clark--West $p=\ncarsCwp$. Clths and Durables are positive but not significant. From 1950 only Cars also has a significant positive slope, at 10\% ($t=\ncarsTfifty$).}
+      \card{question}{Why is the hurdle high?}{In sample, $R^2$ is at most \nrsqMax\%. A slope estimated on an expanding window adds estimation error, which easily outweighs a signal this small.}
     \end{column}
   \end{columns}
 \end{frame}
@@ -638,7 +658,7 @@
 % =====================================================================
 
 \begin{frame}{A1  Asset by asset: slopes, $R^2$ and out-of-sample $R^2$}
-  \tabsrc[0.5\linewidth]{tab_asset.tex}{$r_{t+1}$ on $r_{t-12,t}$ (HLWZ Eq.\ 1), longest sample (Jul 1927 -- Sep 2026), Newey--West 12 lags; ``from 1950'': same regression, returns from Jan 1950; $R^2_{OOS}$ vs.\ expanding historical mean, forecasts from Jan 1950; Clark--West one-sided $p$.}
+  \tabsrc[0.6\linewidth]{tab_asset.tex}{$r_{t+1}$ on $r_{t-12,t}$ (HLWZ Eq.\ 1), longest sample (Jul 1927 -- Sep 2026), Newey--West 12 lags; ``from 1950'': same regression, returns from Jan 1950; ``vol-scaled'': $r_{t+1}/\sigma_t$ on $r_{t-12,t}/\sigma_{t-1}$, as in the pooled test; $R^2_{OOS}$ vs.\ expanding historical mean, forecasts from Jan 1950; Clark--West one-sided $p$.}
 \end{frame}
 
 \begin{frame}{A2  Long and short legs of strategies 3 and 4}

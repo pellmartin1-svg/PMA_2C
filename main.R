@@ -224,13 +224,18 @@ reg2 <- rbindlist(lapply(inds, function(s) {
     cw[i] <- e_mean[i]^2 - (e_reg[i]^2 - (f0 - f1)^2)
   }
   cwm <- lm(cw ~ 1); cwt <- coeftest(cwm)[1, 3]
+  ds <- d[!is.na(sig) & !is.na(sig_lag)]                  # same regression on vol-scaled returns (as in the pooled test)
+  zs <- tn(lm(I(rnext / sig) ~ I(r12 / sig_lag), ds))
   data.table(ind = s, slope = coef(m)[2], t_nw = z$t[2], t_nw50 = z50$t[2], r2 = 100 * summary(m)$r.squared,
+             slope_sc = zs$est[2], t_nw_sc = zs$t[2],
              r2_oos = 100 * (1 - sum(e_reg^2) / sum(e_mean^2)), cw_t = cwt, cw_p = 1 - pnorm(cwt), n_oos = length(tt))
 }))
 fwrite(reg2, "output/asset_by_asset.csv")
 cat("\n== task 2 ==\n"); print(reg2[, lapply(.SD, function(z) if (is.numeric(z)) round(z, 3) else z)])
 cat("significant slopes: 10%:", sum(abs(reg2$t_nw) > 1.645), " 5%:", sum(abs(reg2$t_nw) > 1.96),
     "; positive & significant 5%:", sum(reg2$t_nw > 1.96), "\n")
+cat("vol-scaled slopes: significant 5%:", sum(abs(reg2$t_nw_sc) > 1.96), " 10%:", sum(abs(reg2$t_nw_sc) > 1.645),
+    "; positive:", sum(reg2$slope_sc > 0), "; mean NW t raw / scaled:", round(mean(reg2$t_nw), 2), round(mean(reg2$t_nw_sc), 2), "\n")
 cat("OOS R2 > 0:", sum(reg2$r2_oos > 0), "; CW p < 0.10:", sum(reg2$cw_p < 0.10), " p < 0.05:", sum(reg2$cw_p < 0.05),
     "; mean OOS R2:", round(mean(reg2$r2_oos), 2), "\n")
 
@@ -449,7 +454,11 @@ nm <- c(
   costBE = if (is.na(be)) "none" else fmt(be, 0),
   srSingle = fmt(mean(sr_si), 2), rhoSingle = fmt(rho_si, 2), srImplied = fmt(sr_imp, 2), srZero = fmt(sr_zero, 2),
   carsTfifty = fmt(reg2[ind == "Cars", t_nw50], 2), durblTfifty = fmt(reg2[ind == "Durbl", t_nw50], 2),
-  slopeSigFifty = sum(abs(reg2$t_nw50) > 1.645)
+  slopeSigFifty = sum(abs(reg2$t_nw50) > 1.645),
+  slopePos = sum(reg2$slope > 0), slopeSigFiveSc = sum(abs(reg2$t_nw_sc) > 1.96), slopePosSc = sum(reg2$slope_sc > 0),
+  tMeanRaw = fmt(mean(reg2$t_nw), 1), tMeanSc = fmt(mean(reg2$t_nw_sc), 1),
+  rsqMin = fmt(min(reg2$r2), 1), rsqMax = fmt(max(reg2$r2), 1), tIndep = fmt(sum(reg2$t_nw_sc) / sqrt(nrow(reg2)), 0),
+  carsOos = fmt(reg2[ind == "Cars", r2_oos], 2), carsCwp = fmt(reg2[ind == "Cars", cw_p], 3)
 )
 writeLines(paste0("\\newcommand{\\n", names(nm), "}{", nm, "}"), "output/tables/numbers.tex")
 
@@ -469,7 +478,7 @@ tex(data.table(Strategy = tab_s$strategy, `Mean` = paste0(f2(tab_s$mean), st(tab
 tex(data.table(Strategy = legs$strategy, Leg = legs$leg, Mean = paste0(f2(legs$mean), st(legs$t_mean)), t = f2(legs$t_mean), Vol = f2(legs$vol, 1), SR = f2(legs$sr),
                `$\\alpha$ 4F` = paste0(f2(legs$alpha_c4), st(legs$t_c4)), `t ` = f2(legs$t_c4)), "tab_legs.tex")
 
-tex(data.table(Industry = reg2$ind, Slope = f2(reg2$slope, 3), `NW t` = paste0(f2(reg2$t_nw), st(reg2$t_nw)), `NW t from 1950` = paste0(f2(reg2$t_nw50), st(reg2$t_nw50)), `$R^2$ (\\%)` = f2(reg2$r2, 2),
+tex(data.table(Industry = reg2$ind, Slope = f2(reg2$slope, 3), `NW t` = paste0(f2(reg2$t_nw), st(reg2$t_nw)), `NW t from 1950` = paste0(f2(reg2$t_nw50), st(reg2$t_nw50)), `NW t, vol-scaled` = paste0(f2(reg2$t_nw_sc), st(reg2$t_nw_sc)), `$R^2$ (\\%)` = f2(reg2$r2, 2),
                `$R^2_{OOS}$ (\\%)` = f2(reg2$r2_oos, 2), `CW p` = f2(reg2$cw_p, 3)), "tab_asset.tex")
 
 tex(data.table(Specification = tab3$spec, Slope = f2(tab3$slope, 3), `t (month-clustered)` = f2(tab3$t_cluster)), "tab_fe.tex")
@@ -528,6 +537,11 @@ save(g, "oos_r2")
 g <- ggplot(reg2, aes(reorder(ind, t_nw), t_nw)) + geom_col(fill = wublue) + coord_flip() +
   geom_hline(yintercept = c(-1.96, 1.96), colour = red, linetype = "dashed", linewidth = 0.3) + labs(x = NULL, y = "Newey-West t-stat of the 12m slope")
 save(g, "asset_t")
+tl3 <- melt(reg2[, .(ind, `unscaled (the task)` = t_nw, `vol-scaled` = t_nw_sc)], id.vars = "ind")
+g <- ggplot(tl3, aes(reorder(ind, value, FUN = max), value, fill = variable)) + geom_col(position = "dodge", width = 0.75) + coord_flip() +
+  geom_hline(yintercept = c(-1.96, 1.96), colour = red, linetype = "dashed", linewidth = 0.3) +
+  scale_fill_manual(values = c(grey, wublue)) + labs(x = NULL, y = "Newey-West t-stat of the 12m slope")
+save(g, "asset_t_scaled")
 
 # task 3: sharpe ratios of the industries
 g <- ggplot(sr_ind, aes(reorder(ind, sr_full), sr_full)) + geom_col(fill = wublue) + coord_flip() +
