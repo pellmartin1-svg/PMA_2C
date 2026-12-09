@@ -41,4 +41,5 @@ Tasks: (1) pooled t-stats by lag h = 1..60, both regressions; (2) asset by asset
 - Done: main.R for all tasks, simulation check, full deck (20 main + backup A1-A8).
 - 2026-12-08: checked against the task PDF; task 3 predictor now r_{t-12,t}/sigma_{t-1} as the task says; added cost grid + break-even, joint lag tests, task 2 from 1950, TSH long share by industry, correlation-aware Wald test, futures-vs-industries slide. Details in Update.md.
 - 2026-12-08 (later): all paper numbers checked against the PDFs in `papers need it/` (MOP = SSRN version 2011, table numbers follow it; HLWZ = JFE 2020). Fixed the vol ratio on slide 2 (50x, not 10x), added HLWZ futures Sharpe ratios to slide 9, more comparison rows on slide 14, size-of-t limitation. Paper summaries removed; only the two PDFs stay. Details in Update.md, section 8.
+- 2026-12-09: branch extras-vol-scaling. Reviewed Matus's code check; kept Newey-West for task 5. Added vol-scaled TSH/1N (A11), HLWZ eq. 16 check (A12) and the quadratic fit by period (A13) to main.R and slides_new.tex. Details in Update.md, section 9.
 - Group: Burigana, Jacopo; Holzmann, Matus; Pell, Martin (on the cover).
